@@ -480,8 +480,10 @@ def practice_analyse(source):
   const fail = (msg) => ({ ok: false, msg });
   const allPassed = (results) => results.length > 0 && results.every((result) => result.ok);
   const shown = (lines) => (lines.length ? lines.join(' | ') : 'nothing');
+  // Spacing is not marked: pupils are not penalised for the exact spaces in their print statements.
+  const squash = (text) => text.replace(/\s+/g, '');
   const sameLines = (lines, expected) => lines.length === expected.length
-    && lines.every((line, index) => line.trim() === expected[index]);
+    && lines.every((line, index) => squash(line) === squash(expected[index]));
 
   // Turns common Python messages into a short hint that names the fix.
   const TEACHING = [
@@ -532,9 +534,9 @@ def practice_analyse(source):
         const r = await api.run(code, [name]);
         if (!r.ok) { out.push(fail(explainError(r.error))); break; }
         const expected = 'Hello, ' + name + '!';
-        out.push(r.output.some((line) => line.trim() === expected)
+        out.push(r.output.some((line) => squash(line) === squash(expected))
           ? pass('Typed ' + name + ' and saw ' + expected)
-          : fail('Typed ' + name + ', but the output did not include ' + expected + '. Check the spacing and the exclamation mark.'));
+          : fail('Typed ' + name + ', but the output did not include ' + expected + '. Check the wording and the exclamation mark.'));
       }
       return out;
     },
