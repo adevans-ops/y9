@@ -693,6 +693,8 @@ def analyse(source):
 
   function clearSlotRef(ref) {
     const [id, key] = ref.split('.');
+    const hit = findBlock(program, id);
+    if (hit && hit.block.f && key in hit.block.f) { hit.block.f[key] = ''; return; }
     setSlot(id, key, { text: '' });
   }
 
@@ -800,7 +802,7 @@ def analyse(source):
         oninput: (e) => { b.f[tk.key] = e.target.value; refreshLight(); } });
     }
     if (tk.t === 'name') {
-      return h('input', { class: 'fld nm', type: 'text', placeholder: 'name', 'aria-label': 'Variable name',
+      const input = h('input', { class: 'fld nm', type: 'text', placeholder: 'name', 'aria-label': 'Variable name',
         value: b.f[tk.key],
         oninput: (e) => {
           b.f[tk.key] = e.target.value;
@@ -808,6 +810,7 @@ def analyse(source):
           e.target.classList.toggle('invalid', !!n && !validName(n));
           refreshLight();
         } });
+      return h('span', { class: 'slot', 'data-slot': b.id + '.' + tk.key, 'data-name-slot': '' }, input);
     }
     if (tk.t === 'pick') {
       const select = h('select', { class: 'fld', 'aria-label': 'Choose an option',
@@ -1078,7 +1081,12 @@ def analyse(source):
       if (ref === d.from) return false;
       if (d.from) clearSlotRef(d.from);
       const [id, key] = ref.split('.');
-      setSlot(id, key, { var: d.name });
+      if (target.el.dataset.nameSlot !== undefined) {
+        const hit = findBlock(program, id);
+        if (hit) hit.block.f[key] = d.name;
+      } else {
+        setSlot(id, key, { var: d.name });
+      }
       return true;
     }
     if (target.kind === 'drop') {
