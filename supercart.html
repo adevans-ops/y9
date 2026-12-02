@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python Practice: Year 9 Computing</title>
+<style>
+/* Layout: a header with the five challenge tabs, then two columns.
+   Left: the challenge brief, a syntax reminder and the Python editor.
+   Right: the terminal, where print() output appears and input() waits for typing. */
+:root {
+  --bg: #EEF3F2;
+  --ink: #16262A;
+  --muted: #4F6B6E;
+  --line: #CFDEDC;
+  --brand: #013438;
+  --brand-2: #015C63;
+  --accent: #02C39A;
+  --accent-ink: #013438;
+  --eyebrow: #0B7A66;
+  --paper: #FFFFFF;
+  --code-bg: #0F2A2E;
+  --code-ink: #E6F4F1;
+  --gutter-bg: #0A2024;
+  --gutter-ink: #5E8A8C;
+  --term-bg: #0B1B1E;
+  --term-ink: #CDEDE8;
+  --term-mute: #7FA3A3;
+  --err: #FF9E94;
+  --warn: #F3A712;
+  --display: Caladea, Cambria, Georgia, serif;
+  --body: Carlito, Calibri, Arial, sans-serif;
+  --mono: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 400 17px/1.5 var(--body); display: flex; flex-direction: column; }
+button { font: inherit; }
+:focus-visible { outline: 3px solid var(--warn); outline-offset: 2px; }
+
+.top { background: var(--brand); color: #FFFFFF; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; padding: 12px 20px; }
+.brand { font: 700 24px/1 var(--display); margin: 0; }
+.admin-badge { background: var(--warn); color: var(--brand); font: 700 13px/1 var(--body); padding: 6px 12px; border-radius: 999px; letter-spacing: 0.04em; }
+.levels { display: flex; gap: 8px; margin-left: auto; }
+.level-tab { width: 42px; height: 42px; border-radius: 10px; border: 1.5px solid rgba(255, 255, 255, 0.4); background: transparent; color: #FFFFFF; font: 700 18px/1 var(--body); cursor: pointer; position: relative; }
+.level-tab:hover:not(:disabled) { border-color: var(--accent); }
+.level-tab.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.level-tab.done::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.level-tab.active.done::after { background: var(--brand); }
+.level-tab:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); gap: 16px; padding: 16px; }
+.left { min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; overflow: auto; }
+.right { min-height: 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 12px; padding: 8px; overflow: auto; }
+/* The SuperCart screen on the right: printed output appears here and input() asks here */
+.phone.stage { width: 100%; max-width: 380px; min-height: 460px; box-shadow: 0 10px 24px rgba(1, 52, 56, 0.18); }
+.screen { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 260px; max-height: 420px; overflow: auto; }
+.phone-line.echo { background: #E3F7F1; }
+.phone-line.err { background: #FCE9E7; color: #7A1F16; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+.screen-input { display: flex; align-items: center; gap: 8px; }
+.screen-input .prompt { color: var(--ink); font: 600 15px/1.35 var(--body); white-space: pre-wrap; }
+.screen-input input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: 15px/1.35 var(--mono); color: var(--ink); background: #FFFFFF; }
+.status { margin: 0; min-height: 1.3em; font: 15px/1.35 var(--body); color: var(--muted); text-align: center; }
+.status.ok { color: var(--eyebrow); font-weight: 700; }
+.status.err { color: #B3261E; }
+
+.brief { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 14px 20px; display: flex; flex-direction: column; gap: 8px; flex: 0 0 auto; }
+.eyebrow { font: 700 13px/1.2 var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--eyebrow); margin: 0; }
+.brief h1 { font: 700 26px/1.15 var(--display); color: var(--brand); margin: 0; text-wrap: balance; }
+.brief p { margin: 0; max-width: 70ch; }
+.example { color: var(--muted); font-size: 16px; }
+.syntax { background: #EEF6F5; border-radius: 8px; padding: 8px 12px; }
+.syntax-title { margin: 0 0 4px; font: 700 13px/1.2 var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--eyebrow); }
+.syntax pre { margin: 0; font: 15px/1.5 var(--mono); white-space: pre; overflow-x: auto; color: var(--ink); }
+.hint summary { cursor: pointer; font-weight: 700; color: var(--brand-2); }
+.hint-code { font: 15px/1.5 var(--mono); background: #EEF6F5; border-radius: 8px; padding: 10px 12px; margin: 8px 0 0; white-space: pre; overflow-x: auto; }
+.results { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.results li { padding: 8px 12px; border-radius: 8px; font-size: 16px; }
+.results li.ok { background: #E3F7F1; color: #0B4D40; }
+.results li.bad { background: #FCE9E7; color: #7A1F16; }
+.verdict { font: 700 17px/1.3 var(--body); color: var(--brand); min-height: 1.3em; }
+
+.editor { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; flex: 0 0 auto; }
+.filebar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--gutter-bg); color: var(--code-ink); font: 600 14px/1.2 var(--body); }
+.filebar .spacer { flex: 0 0 8px; }
+.filebar button { background: transparent; border: 1px solid #2C4A4E; color: var(--code-ink); border-radius: 6px; padding: 4px 10px; font: 600 13px/1 var(--body); cursor: pointer; }
+.filebar button:disabled { opacity: 0.5; cursor: not-allowed; }
+.syntax-status { flex: 1; min-width: 0; font: 14px/1.35 var(--body); color: var(--term-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.syntax-status.good { color: var(--accent); }
+.syntax-status.warn { color: var(--warn); }
+.editor-body { display: flex; height: 340px; background: var(--code-bg); }
+.gutter { flex: 0 0 44px; margin: 0; padding: 14px 8px 14px 0; overflow: hidden; text-align: right; background: var(--gutter-bg); color: var(--gutter-ink); font: 15px/1.55 var(--mono); white-space: pre; user-select: none; -webkit-user-select: none; }
+.code-wrap { position: relative; flex: 1; min-width: 0; }
+.code-wrap:focus-within { box-shadow: inset 0 0 0 2px var(--warn); }
+.highlight, #code { position: absolute; inset: 0; margin: 0; padding: 14px 16px; border: 0; font: 15px/1.55 var(--mono); white-space: pre; tab-size: 4; overflow: auto; }
+.highlight { color: var(--code-ink); pointer-events: none; overflow: hidden; }
+#code { background: transparent; color: transparent; caret-color: var(--code-ink); resize: none; outline: none; }
+.tk-c { color: #7FA3A3; font-style: italic; }
+.tk-s { color: #FFD28A; }
+.tk-n { color: #8EE0C9; }
+.tk-k { color: #7BC1FF; font-weight: 600; }
+.tk-b { color: #C7A6FF; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; flex: 0 0 auto; }
+.btn { font: 700 16px/1 var(--body); padding: 10px 16px; border-radius: 9px; border: 1.5px solid var(--brand-2); background: var(--paper); color: var(--brand); cursor: pointer; }
+.btn:hover:not(:disabled) { background: #E3F2F0; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover:not(:disabled) { background: #14D9A9; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.keys { margin-left: auto; color: var(--muted); font-size: 14px; }
+
+.termbar { display: flex; justify-content: space-between; align-items: center; padding: 9px 14px; background: #081517; font: 700 13px/1 var(--body); letter-spacing: 0.1em; text-transform: uppercase; color: var(--term-mute); }
+.termbar button { background: transparent; border: 1px solid #2C4A4E; color: var(--term-ink); border-radius: 6px; padding: 4px 10px; font: 600 13px/1 var(--body); cursor: pointer; }
+.term { flex: 1; min-height: 0; overflow: auto; padding: 14px 16px; font: 15px/1.6 var(--mono); }
+.line { white-space: pre-wrap; word-break: break-word; }
+.line.out { color: var(--term-ink); }
+.line.echo { color: var(--accent); }
+.line.err { color: var(--err); }
+.line.sys { color: var(--term-mute); }
+.line.ok { color: var(--accent); font-weight: 600; }
+.inputrow { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid #1E3A3E; font: 15px/1.6 var(--mono); }
+.inputrow[hidden] { display: none !important; }
+.prompt { color: var(--term-ink); white-space: pre; }
+.inputrow input { flex: 1; min-width: 0; background: transparent; border: 0; outline: none; color: var(--accent); font: 15px/1.6 var(--mono); caret-color: var(--accent); }
+
+/* Confetti that falls from the top of the page the first time a challenge is passed */
+.confetti { position: fixed; top: 0; left: 0; right: 0; height: 0; overflow: visible; pointer-events: none; z-index: 200; }
+.confetti span { position: absolute; top: -24px; width: var(--w); height: var(--h); background: var(--col); border-radius: 2px; animation: confetti-fall var(--dur) cubic-bezier(0.2, 0.6, 0.4, 1) var(--delay) forwards; }
+@keyframes confetti-fall {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate3d(var(--drift), 105vh, 0) rotate(var(--spin)); opacity: 0; }
+}
+
+/* Intro screen shown first, before the challenges */
+.intro { position: fixed; inset: 0; z-index: 40; background: var(--bg); overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 40px; align-items: center; padding: 40px 48px; }
+.intro-text { display: flex; flex-direction: column; gap: 14px; max-width: 640px; }
+.intro-text h1 { font: 700 40px/1.1 var(--display); color: var(--brand); margin: 0; text-wrap: balance; }
+.intro-text p { margin: 0; }
+.intro-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 4px; }
+.intro .btn { align-self: flex-start; }
+.about-btn { background: transparent; border: 1px solid #2C4A4E; color: #FFFFFF; border-radius: 8px; padding: 7px 12px; font: 600 14px/1 var(--body); cursor: pointer; }
+.about-btn:hover { border-color: var(--accent); }
+
+/* A mock of the BagBuddy screen, used on the intro and under each challenge */
+.app-card { background: #F4F9F8; border: 1px dashed var(--line); border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+.app-card p { margin: 0; }
+.phone { width: 260px; max-width: 100%; background: #FFFFFF; border: 8px solid #0F2A2E; border-radius: 26px; padding: 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 24px rgba(1, 52, 56, 0.18); }
+.phone-head { font: 700 18px/1.2 var(--display); color: var(--brand); }
+.phone-line { background: #EEF6F5; border-radius: 10px; padding: 8px 10px; font: 600 15px/1.35 var(--body); color: var(--ink); }
+.phone-line.lead { background: #E3F7F1; font-size: 18px; }
+.phone-btn { background: var(--accent); color: var(--accent-ink); text-align: center; border-radius: 10px; padding: 10px; font: 700 16px/1 var(--body); }
+.app-card .phone { width: 100%; max-width: 300px; box-shadow: none; }
+
+@media (max-width: 860px) {
+  .intro { grid-template-columns: 1fr; padding: 24px; }
+  .intro-text h1 { font-size: 30px; }
+  html, body { height: auto; }
+  .layout { grid-template-columns: 1fr; }
+  .left { overflow: visible; }
+  .editor-body { height: 300px; }
+  .right { min-height: 380px; }
+  .levels { margin-left: 0; }
+  .keys { margin-left: 0; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+
+<section class="intro" id="intro" aria-labelledby="introTitle">
+  <div class="intro-text">
+    <p class="eyebrow">Python Practice</p>
+    <h1 id="introTitle">Build SuperCart one feature at a time</h1>
+    <p>SuperCart is a shopping app for going round the supermarket. Shoppers see how many items are in their basket, get a welcome screen with their name, have age-restricted items checked at the till and see the price of several of the same item. Over five challenges you will write the Python behind each part of the app.</p>
+    <ol class="intro-steps">
+      <li>Count the items in the basket on the home screen.</li>
+      <li>Greet each shopper by name.</li>
+      <li>Check age-restricted items at the till.</li>
+      <li>Count the items as they are scanned.</li>
+      <li>Build a price table for several of one item.</li>
+    </ol>
+    <p>Type your Python in the editor and press Run. The terminal shows what the app prints, and each challenge shows the screen you are building.</p>
+    <button type="button" class="btn primary" id="startBtn">Start challenge 1</button>
+  </div>
+  <div class="phone" aria-label="Preview of the SuperCart home screen">
+    <div class="phone-head">SuperCart</div>
+    <div class="phone-line lead">Items in basket: 12</div>
+    <div class="phone-line">Welcome, Ada!</div>
+    <div class="phone-line">Till check: Sale approved</div>
+    <div class="phone-line">Scanning: items 1 to 5, then Done</div>
+    <div class="phone-line">Price table: 3 x 1 = 3</div>
+    <div class="phone-btn">Checkout</div>
+  </div>
+</section>
+
+<header class="top">
+  <p class="brand">Python Practice</p>
+  <span class="admin-badge" id="adminBadge" hidden>Admin mode</span>
+  <button type="button" class="about-btn" id="aboutBtn">About SuperCart</button>
+  <nav class="levels" id="levels" aria-label="Challenges"></nav>
+</header>
+
+<main class="layout">
+  <section class="left" aria-label="Challenge and Python code">
+    <div class="brief">
+      <p class="eyebrow" id="levelLabel"></p>
+      <h1 id="levelTitle"></h1>
+      <p id="levelBrief"></p>
+      <p class="example" id="levelExample"></p>
+      <div class="app-card">
+        <div class="phone" id="phone" aria-label="What this step adds to the SuperCart app"></div>
+      </div>
+      <div class="syntax">
+        <p class="syntax-title">Syntax to use</p>
+        <pre id="syntaxCode"></pre>
+      </div>
+      <details class="hint" id="hint">
+        <summary>Show a hint</summary>
+        <pre class="hint-code" id="hintCode"></pre>
+      </details>
+      <ul class="results" id="results" hidden></ul>
+      <p class="verdict" id="verdict" aria-live="polite"></p>
+    </div>
+
+    <div class="editor">
+      <div class="filebar">
+        <span>main.py</span>
+        <span class="syntax-status" id="syntaxStatus" aria-live="polite"></span>
+        <button type="button" id="reset">Reset code</button>
+      </div>
+      <div class="editor-body">
+        <div class="gutter" id="gutter" aria-hidden="true"></div>
+        <div class="code-wrap">
+          <pre class="highlight" id="highlight" aria-hidden="true"></pre>
+          <textarea id="code" spellcheck="false" aria-label="Python code for this challenge"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn primary" id="run" disabled>Run</button>
+      <button type="button" class="btn" id="next" hidden>Next challenge</button>
+      <span class="keys">Tab indents. Enter keeps the indent. Ctrl+Enter runs the code.</span>
+    </div>
+  </section>
+
+  <section class="right" aria-label="SuperCart app screen">
+    <div class="phone stage">
+      <div class="phone-head">SuperCart</div>
+      <div class="screen" id="screen" role="log" aria-live="polite"></div>
+      <div class="screen-input" id="inputRow" hidden>
+        <span class="prompt" id="prompt"></span>
+        <input id="termInput" type="text" autocomplete="off" aria-label="Type your answer and press Enter">
+        <button type="button" class="btn small primary" id="submitBtn">Send</button>
+      </div>
+    </div>
+    <p class="status" id="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+
+<script type="text/plain" id="py-harness">
+import ast
+import json
+import sys
+
+
+class _Stop(BaseException):
+    """Raised when a program runs too many steps, usually because of an endless loop."""
+
+
+async def ask_input(prompt=""):
+    answer = await askInput(str(prompt))
+    return str(answer)
+
+
+class _AwaitInput(ast.NodeTransformer):
+    """Turns each input(...) call into await __ask_input(...), so the page can wait for the typed answer."""
+
+    def visit_Call(self, node):
+        self.generic_visit(node)
+        if isinstance(node.func, ast.Name) and node.func.id == "input":
+            node.func = ast.Name(id="__ask_input", ctx=ast.Load())
+            return ast.Await(value=node)
+        return node
+
+
+def _make_tracer(limit):
+    count = [0]
+
+    def local_trace(frame, event, arg):
+        if event == "line":
+            count[0] += 1
+            if count[0] > limit:
+                raise _Stop()
+        return local_trace
+
+    def global_trace(frame, event, arg):
+        if frame.f_code.co_filename == "<student>":
+            return local_trace
+        return None
+
+    return global_trace
+
+
+def _explain(exc):
+    if isinstance(exc, SyntaxError):
+        return "SyntaxError on line " + str(exc.lineno) + ": " + str(exc.msg)
+    line = None
+    tb = exc.__traceback__
+    while tb is not None:
+        if tb.tb_frame.f_code.co_filename == "<student>":
+            line = tb.tb_lineno
+        tb = tb.tb_next
+    where = " on line " + str(line) if line else ""
+    return type(exc).__name__ + where + ": " + str(exc)
+
+
+async def run_student(source, max_steps):
+    try:
+        tree = _AwaitInput().visit(ast.parse(source, filename="<student>"))
+        body = tree.body or [ast.Pass()]
+        main = ast.AsyncFunctionDef(
+            name="student_main",
+            args=ast.arguments(posonlyargs=[], args=[], vararg=None, kwonlyargs=[],
+                               kw_defaults=[], kwarg=None, defaults=[]),
+            body=body,
+            decorator_list=[],
+            returns=None,
+            type_comment=None,
+        )
+        module = ast.fix_missing_locations(ast.Module(body=[main], type_ignores=[]))
+        namespace = {"__ask_input": ask_input}
+        exec(compile(module, "<student>", "exec"), namespace)
+        sys.settrace(_make_tracer(max_steps))
+        try:
+            await namespace["student_main"]()
+        finally:
+            sys.settrace(None)
+        result = {"ok": True, "error": "", "limited": False}
+    except _Stop:
+        result = {"ok": False, "limited": True,
+                  "error": "Stopped: your program ran for too long. Check that your loop can finish."}
+    except BaseException as exc:
+        result = {"ok": False, "limited": False, "error": _explain(exc)}
+    return json.dumps(result)
+
+
+def check_syntax(source):
+    try:
+        ast.parse(source)
+        return json.dumps({"ok": True, "message": ""})
+    except SyntaxError as exc:
+        return json.dumps({"ok": False, "message": _explain(exc)})
+
+
+def practice_analyse(source):
+    try:
+        tree = ast.parse(source)
+    except SyntaxError as exc:
+        return json.dumps({"error": True, "message": _explain(exc)})
+    info = {"error": False, "message": "", "assigns": [], "prints_name": False,
+            "input": False, "if_compare": False, "while": False, "for": False}
+    names = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    names.add(target.id)
+        if isinstance(node, ast.If) and isinstance(node.test, ast.Compare):
+            if any(isinstance(n, ast.Name) for n in ast.walk(node.test)):
+                info["if_compare"] = True
+        if isinstance(node, ast.While):
+            info["while"] = True
+        if isinstance(node, ast.For):
+            info["for"] = True
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            if node.func.id == "input":
+                info["input"] = True
+            if node.func.id == "print":
+                for arg in node.args:
+                    if any(isinstance(n, ast.Name) for n in ast.walk(arg)):
+                        info["prints_name"] = True
+    info["assigns"] = sorted(names)
+    return json.dumps(info)
+</script>
+
+<script>
+(() => {
+  'use strict';
+
+  const MAX_STEPS = 200000;
+  const isAdmin = new URLSearchParams(location.search).get('isAdmin') === 'true';
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    intro: $('intro'), startBtn: $('startBtn'), aboutBtn: $('aboutBtn'),
+    phone: $('phone'),
+    badge: $('adminBadge'), levels: $('levels'), levelLabel: $('levelLabel'), levelTitle: $('levelTitle'),
+    levelBrief: $('levelBrief'), levelExample: $('levelExample'), syntaxCode: $('syntaxCode'),
+    hint: $('hint'), hintCode: $('hintCode'), results: $('results'), verdict: $('verdict'),
+    code: $('code'), gutter: $('gutter'), highlight: $('highlight'), syntaxStatus: $('syntaxStatus'),
+    run: $('run'), next: $('next'), reset: $('reset'), screen: $('screen'), status: $('status'),
+    submitBtn: $('submitBtn'),
+    inputRow: $('inputRow'), prompt: $('prompt'), termInput: $('termInput'),
+  };
+
+  const LEVELS = [
+    {
+      title: 'Variables and print',
+      brief: 'The first feature to build is to show how many items are in the basket. You will need a variable and a print statement for this. The basket starts empty, so create a variable called items and set it to 0. Then print Items in basket: 0, using the variable rather than typing 0 into the message.',
+      example: 'Expected output: Items in basket: 0',
+      syntax: 'name = value\nprint("text:", name)',
+      starter: '# Challenge 1: variables and print\n',
+      hint: 'items = ...\nprint("Items in basket:", ...)',
+    },
+    {
+      title: 'Input and print',
+      brief: 'The next feature is a welcome screen that greets each shopper by name. You will need input() to ask for the name and a print statement to greet them. Save the answer in a variable called name, then print Hello, followed by the name and an exclamation mark.',
+      example: 'If the visitor types Ada, the output is Hello, Ada!',
+      syntax: 'name = input("Question? ")\nprint(...)',
+      starter: '# Challenge 2: ask for a name and greet the visitor\n',
+      hint: 'name = input("What is your name? ")\nprint("Hello, " + name + "!")',
+    },
+    {
+      title: 'If statement',
+      brief: 'The next feature checks the age for age-restricted items. You will need int(input()) to get the age as a number, and an if statement to compare it. Store the age in a variable called age. If the age is 18 or over, print Sale approved. Otherwise, print Sale not approved.',
+      example: 'Age 10 gives Sale not approved. Age 18 gives Sale approved.',
+      syntax: 'age = int(input("Question? "))\nif age >= 18:\n    print(...)\nelse:\n    print(...)',
+      starter: '# Challenge 3: an if statement for age-restricted items\n',
+      hint: 'age = int(input("How old are you? "))\nif age >= 18:\n    print(...)\nelse:\n    print(...)',
+    },
+    {
+      title: 'While loop (extension)',
+      brief: 'The next feature counts the items as they are scanned. You will need a while loop. Print the numbers 1 to 5, one per line, then print Done after the loop. Make sure the variable inside the loop changes so the loop finishes.',
+      example: 'Expected output: 1, 2, 3, 4, 5 on separate lines, then Done',
+      syntax: 'count = 1\nwhile count <= 5:\n    print(count)\n    count = count + 1',
+      starter: '# Challenge 4: a while loop that counts\n',
+      hint: 'count = 1\nwhile count <= ...:\n    print(count)\n    count = ...\nprint("Done")',
+    },
+    {
+      title: 'For loop (extension)',
+      brief: 'The last feature is a price table for several of one item. You will need a for loop. Ask how many of the item the shopper is buying with int(input()). Then print that quantity multiplied by 1 to 10, so each line looks like 3 x 1 = 3.',
+      example: 'For 3, the first line is 3 x 1 = 3 and the last line is 3 x 10 = 30',
+      syntax: 'for i in range(1, 11):\n    print(...)',
+      starter: '# Challenge 5: a for loop with a times table\n',
+      hint: 'number = int(input("How many of one item? "))\nfor i in range(1, 11):\n    print(number, "x", i, "=", ...)',
+    },
+  ];
+
+  // What each challenge adds to the BagBuddy app, and the lines the screen shows once it works.
+  const APP = [
+    {
+      story: 'The basket screen shows how many items the shopper has picked up. You store the number in a variable and print it as a message.',
+      screen: ['Items in basket: 0'],
+    },
+    {
+      story: 'The welcome screen asks each shopper for their name, then greets them by name.',
+      screen: ['Hello, Ada!', 'Hello, Mia!'],
+    },
+    {
+      story: 'At the till, the app asks the shopper\'s age before an age-restricted item can go through, and shows whether the sale is approved.',
+      screen: ['Age 18: Sale approved', 'Age 10: Sale not approved'],
+    },
+    {
+      story: 'While the items are scanned, the till counts them from 1 to 5 and then shows Done.',
+      screen: ['1', '2', '3', '4', '5', 'Done'],
+    },
+    {
+      story: 'For several of the same item, the app builds a price table. It multiplies the quantity by 1 to 10, so the shopper can see each total.',
+      screen: ['3 x 1 = 3', '3 x 2 = 6', '...', '3 x 10 = 30'],
+    },
+  ];
+
+  const pass = (msg) => ({ ok: true, msg });
+  const fail = (msg) => ({ ok: false, msg });
+  const allPassed = (results) => results.length > 0 && results.every((result) => result.ok);
+  const shown = (lines) => (lines.length ? lines.join(' | ') : 'nothing');
+  const sameLines = (lines, expected) => lines.length === expected.length
+    && lines.every((line, index) => line.trim() === expected[index]);
+
+  // Turns common Python messages into a short hint that names the fix.
+  const TEACHING = [
+    [/expected ':'/, 'Lines that start with if, else, while or for need a colon at the end.'],
+    [/expected an indented block/, 'The line under an if, else, while or for must be indented by four spaces.'],
+    [/unindent does not match|unexpected indent/, 'Lines in the same block must start at the same indent.'],
+    [/'str' and 'int'/, 'input() gives text. Wrap it in int() to use it as a number, for example age = int(input("How old? ")).'],
+    [/can only concatenate str/, 'Use commas inside print() to join text and numbers, for example print("Total:", total).'],
+    [/NameError/, 'The name has not been created yet. Check the spelling, or create the variable first.'],
+    [/Stopped/, 'The loop never ends. Check that the variable inside the while loop changes each time round.'],
+  ];
+
+  function explainError(message) {
+    const hit = TEACHING.find(([pattern]) => pattern.test(message));
+    return hit ? message + ' Hint: ' + hit[1] : message;
+  }
+
+  const syntaxProblem = (info) => fail('Fix the syntax error first. ' + explainError(info.message));
+
+  // Each check receives the code and an api with run(source, inputs) and analyse(source).
+  const CHECKS = [
+    async (code, api) => {
+      const info = api.analyse(code);
+      if (info.error) return [syntaxProblem(info)];
+      const r = await api.run(code, []);
+      if (!r.ok) return [fail(explainError(r.error))];
+      return [
+        info.assigns.includes('items')
+          ? pass('You created a variable called items.')
+          : fail('Create a variable called items, for example: items = 0'),
+        info.prints_name
+          ? pass('You printed the variable.')
+          : fail('Print the variable, for example: print("Items in basket:", items)'),
+        sameLines(r.output, ['Items in basket: 0'])
+          ? pass('The output is Items in basket: 0.')
+          : fail('The output should be exactly Items in basket: 0. The output was: ' + shown(r.output)),
+      ];
+    },
+    async (code, api) => {
+      const info = api.analyse(code);
+      if (info.error) return [syntaxProblem(info)];
+      const out = [
+        info.input
+          ? pass('You used input() to ask a question.')
+          : fail('Use input() to ask for the name, for example: name = input("What is your name? ")'),
+      ];
+      for (const name of ['Ada', 'Mia']) {
+        const r = await api.run(code, [name]);
+        if (!r.ok) { out.push(fail(explainError(r.error))); break; }
+        const expected = 'Hello, ' + name + '!';
+        out.push(r.output.some((line) => line.trim() === expected)
+          ? pass('Typed ' + name + ' and saw ' + expected)
+          : fail('Typed ' + name + ', but the output did not include ' + expected + '. Check the spacing and the exclamation mark.'));
+      }
+      return out;
+    },
+    async (code, api) => {
+      const info = api.analyse(code);
+      if (info.error) return [syntaxProblem(info)];
+      const out = [
+        info.input
+          ? pass('You asked for the age with input().')
+          : fail('Ask for the age with input(), for example: age = int(input("How old are you? "))'),
+        info.if_compare
+          ? pass('You compared the age in an if statement.')
+          : fail('Use an if statement that compares the age, for example: if age >= 18:'),
+      ];
+      const tests = [['10', 'Sale not approved'], ['18', 'Sale approved'], ['30', 'Sale approved'], ['17', 'Sale not approved']];
+      for (const [answer, expected] of tests) {
+        const r = await api.run(code, [answer]);
+        if (!r.ok) { out.push(fail(explainError(r.error))); break; }
+        out.push(sameLines(r.output, [expected])
+          ? pass('Age ' + answer + ' printed ' + expected + '.')
+          : fail('Age ' + answer + ' should print ' + expected + '. The output was: ' + shown(r.output)));
+      }
+      return out;
+    },
+    async (code, api) => {
+      const info = api.analyse(code);
+      if (info.error) return [syntaxProblem(info)];
+      const out = [
+        info.while
+          ? pass('You used a while loop.')
+          : fail('Use a while loop, for example: while count <= 5:'),
+      ];
+      const r = await api.run(code, []);
+      if (!r.ok) { out.push(fail(explainError(r.error))); return out; }
+      out.push(sameLines(r.output, ['1', '2', '3', '4', '5', 'Done'])
+        ? pass('The loop printed 1 to 5, then Done.')
+        : fail('Expected the lines 1, 2, 3, 4, 5 and then Done. The output was: ' + shown(r.output)));
+      return out;
+    },
+    async (code, api) => {
+      const info = api.analyse(code);
+      if (info.error) return [syntaxProblem(info)];
+      const out = [
+        info.for
+          ? pass('You used a for loop.')
+          : fail('Use a for loop, for example: for i in range(1, 11):'),
+        info.input
+          ? pass('You asked for the number with input().')
+          : fail('Ask for the quantity with input(), for example: number = int(input("How many of one item? "))'),
+      ];
+      for (const number of ['3', '7']) {
+        const r = await api.run(code, [number]);
+        if (!r.ok) { out.push(fail(explainError(r.error))); break; }
+        const expected = [];
+        for (let i = 1; i <= 10; i += 1) expected.push(number + ' x ' + i + ' = ' + (Number(number) * i));
+        out.push(sameLines(r.output, expected)
+          ? pass('The price table for ' + number + ' is correct.')
+          : fail('The price table for ' + number + ' should start ' + expected[0] + ' and end ' + expected[9] + '. Check the range and the print line.'));
+      }
+      return out;
+    },
+  ];
+
+  let pyReady = false;
+  let loadFailed = false;
+  let pyodide = null;
+  let runFn = null;
+  let analyseFn = null;
+  let syntaxFn = null;
+  let busy = false;
+  let current = 0;
+  let mode = null;            // null: interactive terminal. Object: a scripted check run.
+  let pendingInput = null;    // resolves the terminal input row
+  let syntaxTimer = null;
+  const passed = new Set();
+  const drafts = LEVELS.map((level) => level.starter);
+
+  // Printed output, typed answers and error messages go on the SuperCart screen.
+  // Short status messages (loading, passed, finished) go on the line under it.
+  function termLine(text, kind) {
+    if (kind === 'out' || kind === 'echo' || kind === 'err') {
+      const row = document.createElement('div');
+      row.className = 'phone-line' + (kind === 'echo' ? ' echo' : kind === 'err' ? ' err' : '');
+      row.textContent = text;
+      el.screen.appendChild(row);
+      el.screen.scrollTop = el.screen.scrollHeight;
+    } else {
+      el.status.textContent = text;
+      el.status.className = 'status ' + (kind === 'ok' ? 'ok' : kind === 'err' ? 'err' : '');
+    }
+  }
+
+  function sink(line) {
+    const text = String(line);
+    if (mode) mode.lines.push(text);
+    else termLine(text, 'out');
+  }
+
+  function askInput(prompt) {
+    const text = String(prompt);
+    if (mode) return Promise.resolve(mode.inputs.length ? mode.inputs.shift() : '');
+    return new Promise((resolve) => {
+      el.prompt.textContent = text;
+      el.inputRow.hidden = false;
+      el.termInput.value = '';
+      el.termInput.focus();
+      pendingInput = (value) => {
+        el.inputRow.hidden = true;
+        termLine(text + value, 'echo');
+        resolve(value);
+      };
+    });
+  }
+
+  function submitInput() {
+    if (!pendingInput) return;
+    const answer = pendingInput;
+    pendingInput = null;
+    answer(el.termInput.value);
+  }
+  el.termInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      submitInput();
+    }
+  });
+  el.submitBtn.addEventListener('click', submitInput);
+
+  async function execute(source, scripted) {
+    const lines = scripted ? [] : null;
+    mode = scripted ? { lines, inputs: scripted.slice() } : null;
+    let result;
+    try {
+      result = JSON.parse(await runFn(source, MAX_STEPS));
+    } catch (err) {
+      result = { ok: false, error: String(err), limited: false };
+    } finally {
+      mode = null;
+    }
+    return { ok: !!result.ok, error: result.error || '', limited: !!result.limited, output: lines || [] };
+  }
+
+  function celebrate() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const layer = document.createElement('div');
+    layer.className = 'confetti';
+    layer.setAttribute('aria-hidden', 'true');
+    const colours = ['#02C39A', '#F3A712', '#2357B8', '#6B3FB0', '#FF6B5E', '#FFD23F', '#0B6E66', '#B8600F'];
+    for (let i = 0; i < 140; i += 1) {
+      const piece = document.createElement('span');
+      piece.style.left = (Math.random() * 100).toFixed(1) + '%';
+      piece.style.setProperty('--col', colours[i % colours.length]);
+      piece.style.setProperty('--w', (6 + Math.random() * 6).toFixed(1) + 'px');
+      piece.style.setProperty('--h', (10 + Math.random() * 8).toFixed(1) + 'px');
+      piece.style.setProperty('--drift', ((Math.random() - 0.5) * 240).toFixed(0) + 'px');
+      piece.style.setProperty('--spin', ((Math.random() < 0.5 ? -1 : 1) * (360 + Math.random() * 720)).toFixed(0) + 'deg');
+      piece.style.setProperty('--dur', (2.4 + Math.random() * 1.6).toFixed(2) + 's');
+      piece.style.setProperty('--delay', (Math.random() * 0.4).toFixed(2) + 's');
+      layer.appendChild(piece);
+    }
+    document.body.appendChild(layer);
+    setTimeout(() => layer.remove(), 4500);
+  }
+
+  // Colours Python keywords, strings, numbers and comments in the editor overlay.
+  const TOKEN = /(#[^\n]*)|("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?)|(\b\d+(?:\.\d+)?\b)|(\b(?:and|or|not|in|is|if|elif|else|while|for|def|return|True|False|None)\b)|(\b(?:print|input|int|str|range|len)\b)/g;
+  function highlight(text) {
+    const safe = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const html = safe.replace(TOKEN, (match, comment, string, number, keyword) => {
+      const cls = comment ? 'tk-c' : string ? 'tk-s' : number ? 'tk-n' : keyword ? 'tk-k' : 'tk-b';
+      return '<span class="' + cls + '">' + match + '</span>';
+    });
+    return html + (text.endsWith('\n') ? ' ' : '');
+  }
+
+  function updateGutter() {
+    const count = el.code.value.split('\n').length;
+    let numbers = '';
+    for (let i = 1; i <= count; i += 1) numbers += i + '\n';
+    el.gutter.textContent = numbers;
+  }
+
+  function paintCode() {
+    el.highlight.innerHTML = highlight(el.code.value);
+    el.highlight.scrollTop = el.code.scrollTop;
+    el.highlight.scrollLeft = el.code.scrollLeft;
+  }
+
+  function codeChanged() {
+    drafts[current] = el.code.value;
+    updateGutter();
+    paintCode();
+    clearTimeout(syntaxTimer);
+    syntaxTimer = setTimeout(runSyntaxCheck, 250);
+  }
+
+  // Shows a live syntax message under the editor as pupils type.
+  function runSyntaxCheck() {
+    if (!pyReady) return;
+    const info = JSON.parse(syntaxFn(el.code.value));
+    el.syntaxStatus.className = 'syntax-status ' + (info.ok ? 'good' : 'warn');
+    el.syntaxStatus.textContent = info.ok
+      ? 'Syntax looks right so far.'
+      : explainError(info.message);
+    el.syntaxStatus.title = el.syntaxStatus.textContent;
+  }
+
+  function renderBrief() {
+    const level = LEVELS[current];
+    el.levelLabel.textContent = 'Challenge ' + (current + 1) + ' of ' + LEVELS.length;
+    el.levelTitle.textContent = level.title;
+    el.levelBrief.textContent = level.brief;
+    el.levelExample.textContent = level.example;
+    el.phone.innerHTML = '';
+    const head = document.createElement('div');
+    head.className = 'phone-head';
+    head.textContent = 'SuperCart';
+    el.phone.appendChild(head);
+    APP[current].screen.forEach((line) => {
+      const row = document.createElement('div');
+      row.className = 'phone-line';
+      row.textContent = line;
+      el.phone.appendChild(row);
+    });
+    el.syntaxCode.textContent = level.syntax;
+    el.hintCode.textContent = level.hint;
+    el.hint.open = false;
+  }
+
+  function renderLevels() {
+    el.levels.innerHTML = '';
+    LEVELS.forEach((level, index) => {
+      const unlocked = isAdmin || index === 0 || passed.has(index - 1) || passed.has(index);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'level-tab'
+        + (index === current ? ' active' : '')
+        + (passed.has(index) ? ' done' : '');
+      button.textContent = String(index + 1);
+      button.disabled = !unlocked;
+      button.setAttribute('aria-label', 'Challenge ' + (index + 1) + ': ' + level.title + (unlocked ? '' : ' (locked)'));
+      button.setAttribute('aria-current', index === current ? 'step' : 'false');
+      button.addEventListener('click', () => goTo(index));
+      el.levels.appendChild(button);
+    });
+  }
+
+  function refresh() {
+    el.run.disabled = !(pyReady && !busy);
+    // Run stays greyed out until Python has loaded, so the label says why.
+    el.run.textContent = pyReady ? 'Run' : (loadFailed ? 'Python not available' : 'Loading Python...');
+    el.reset.disabled = busy;
+    el.next.hidden = !(passed.has(current) && current < LEVELS.length - 1);
+    renderLevels();
+  }
+
+  function goTo(index) {
+    if (busy || index === current) return;
+    drafts[current] = el.code.value;
+    current = index;
+    el.code.value = drafts[current];
+    el.code.scrollTop = 0;
+    el.code.scrollLeft = 0;
+    renderBrief();
+    el.results.hidden = true;
+    el.results.innerHTML = '';
+    el.verdict.textContent = '';
+    updateGutter();
+    paintCode();
+    refresh();
+    runSyntaxCheck();
+  }
+
+  function showResults(results) {
+    el.results.innerHTML = '';
+    results.forEach((result) => {
+      const item = document.createElement('li');
+      item.className = result.ok ? 'ok' : 'bad';
+      item.textContent = (result.ok ? 'Passed: ' : 'Not yet: ') + result.msg;
+      el.results.appendChild(item);
+    });
+    el.results.hidden = false;
+    if (!allPassed(results)) el.verdict.textContent = 'Not quite yet. Read the notes above and try again.';
+  }
+
+  // The first time a challenge passes, it is marked done and confetti falls.
+  function markPassed() {
+    const first = !passed.has(current);
+    passed.add(current);
+    if (first) {
+      termLine('Challenge ' + (current + 1) + ' passed.', 'ok');
+      celebrate();
+    }
+    el.verdict.textContent = passed.size === LEVELS.length
+      ? 'All five challenges are complete.'
+      : 'Challenge passed. Press Next challenge to continue.';
+  }
+
+  // Runs the program in the terminal so pupils can type answers, then checks it.
+  async function evaluate(code) {
+    const api = {
+      run: (source, inputs) => execute(source, inputs),
+      analyse: (source) => JSON.parse(analyseFn(source)),
+    };
+    try {
+      return await CHECKS[current](code, api);
+    } catch (err) {
+      return [fail('Something went wrong while checking: ' + err)];
+    }
+  }
+
+  async function runProgram() {
+    if (busy || !pyReady) return;
+    busy = true;
+    refresh();
+    const code = el.code.value;
+    drafts[current] = code;
+    el.results.hidden = true;
+    el.screen.innerHTML = '';
+    termLine('Running your code...', 'sys');
+    const run = await execute(code, null);
+    el.inputRow.hidden = true;
+    pendingInput = null;
+    if (run.ok) termLine('Program finished.', 'sys');
+    else termLine(explainError(run.error), 'err');
+    const results = await evaluate(code);
+    showResults(results);
+    if (allPassed(results)) markPassed();
+    busy = false;
+    refresh();
+  }
+
+  function insertText(text) {
+    const area = el.code;
+    const start = area.selectionStart;
+    const end = area.selectionEnd;
+    area.value = area.value.slice(0, start) + text + area.value.slice(end);
+    area.selectionStart = area.selectionEnd = start + text.length;
+    codeChanged();
+  }
+
+  // Enter keeps the indent of the line above, and adds four spaces after a line ending in a colon.
+  function autoIndent() {
+    const before = el.code.value.slice(0, el.code.selectionStart);
+    const line = before.slice(before.lastIndexOf('\n') + 1);
+    const indent = line.match(/^[ \t]*/)[0];
+    const extra = line.trimEnd().endsWith(':') ? '    ' : '';
+    insertText('\n' + indent + extra);
+  }
+
+  function resetCode() {
+    if (busy) return;
+    el.code.value = LEVELS[current].starter;
+    el.results.hidden = true;
+    el.verdict.textContent = '';
+    codeChanged();
+  }
+
+  el.code.addEventListener('input', codeChanged);
+  el.code.addEventListener('scroll', () => {
+    el.gutter.scrollTop = el.code.scrollTop;
+    el.highlight.scrollTop = el.code.scrollTop;
+    el.highlight.scrollLeft = el.code.scrollLeft;
+  });
+  el.code.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      runProgram();
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      autoIndent();
+    } else if (event.key === 'Tab') {
+      event.preventDefault();
+      insertText('    ');
+    }
+  });
+
+  el.run.addEventListener('click', runProgram);
+  el.next.addEventListener('click', () => goTo(current + 1));
+  el.reset.addEventListener('click', resetCode);
+
+  async function boot() {
+    termLine('Loading Python. The first load can take a few seconds.', 'sys');
+    if (typeof loadPyodide !== 'function') {
+      termLine('Python could not load. Check your connection and reload the page.', 'err');
+      loadFailed = true;
+      refresh();
+      return;
+    }
+    try {
+      pyodide = await loadPyodide({ stdout: sink, stderr: sink });
+      pyodide.globals.set('askInput', askInput);
+      await pyodide.runPythonAsync($('py-harness').textContent);
+      runFn = pyodide.globals.get('run_student');
+      analyseFn = pyodide.globals.get('practice_analyse');
+      syntaxFn = pyodide.globals.get('check_syntax');
+      pyReady = true;
+      termLine('Python is ready. Press Run, or press Ctrl+Enter.', 'sys');
+      runSyntaxCheck();
+    } catch (err) {
+      termLine('Python could not start: ' + err, 'err');
+      loadFailed = true;
+    }
+    refresh();
+  }
+
+  function showIntro(show) {
+    el.intro.hidden = !show;
+    if (show) el.startBtn.focus();
+    else el.code.focus();
+  }
+  el.startBtn.addEventListener('click', () => showIntro(false));
+  el.aboutBtn.addEventListener('click', () => showIntro(true));
+
+  if (isAdmin) el.badge.hidden = false;
+  el.code.value = drafts[0];
+  updateGutter();
+  paintCode();
+  renderBrief();
+  termLine('Anything your program prints appears on the SuperCart screen. input() asks its question there too.', 'sys');
+  refresh();
+  boot();
+})();
+</script>
+</body>
+</html>
