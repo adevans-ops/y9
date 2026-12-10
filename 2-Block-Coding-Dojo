@@ -1,0 +1,1882 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python Dojo</title>
+<meta name="claude:search" content="Python Dojo is a browser teaching app with ten programming katas for beginners. Each kata is done twice: first by dragging blocks into a program, then by typing the same thing as real Python in a code editor. The katas cover print, variables, input, if and else, and for and while loops, and a real Python interpreter runs the program in a terminal panel and marks the work. Also known as a block coding playground, Scratch-to-Python bridge, or GCSE computer science practice.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caladea:wght@700&family=Carlito:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Python Dojo. Each kata has two stages: build it with blocks, then write the
+   same program in Python. Layout is a header with the kata tabs, then three
+   columns. Left: the toolbox (stage 1) or a Python reference card (stage 2).
+   Middle: the kata brief and either the block workspace or the code editor.
+   Right: the terminal, where the Python actually runs via Pyodide. */
+:root {
+  --bg: #F1EFE9;
+  --ink: #1A1D2E;
+  --muted: #5A6070;
+  --line: #D8D3C8;
+  --brand: #17203A;
+  --brand-2: #2E3B63;
+  --accent: #FFC857;
+  --accent-ink: #17203A;
+  --eyebrow: #8A5A00;
+  --teal: #0E7C66;
+  --paper: #FFFFFF;
+  --code-bg: #121A2E;
+  --code-ink: #E4E9F5;
+  --term-bg: #0D1220;
+  --term-ink: #D7DEEE;
+  --term-mute: #7F8AA6;
+  --err: #FF9E94;
+  --warn: #F3A712;
+  --display: Caladea, Cambria, Georgia, serif;
+  --body: Carlito, Calibri, Arial, sans-serif;
+  --mono: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 400 17px/1.5 var(--body); display: flex; flex-direction: column; }
+button, select, textarea, input { font: inherit; }
+:focus-visible { outline: 3px solid var(--warn); outline-offset: 2px; }
+
+/* ---------- Header ---------- */
+.top { background: var(--brand); color: #FFFFFF; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 10px 20px; }
+.mark { display: flex; align-items: baseline; gap: 10px; }
+.brand { font: 700 25px/1 var(--display); margin: 0; }
+.tagline { margin: 0; font-size: 14px; color: #AEBAD6; max-width: 46ch; }
+.admin-badge { background: var(--warn); color: var(--brand); font: 700 13px/1 var(--body); padding: 6px 12px; border-radius: 999px; letter-spacing: 0.04em; }
+.belt { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.belt-pill { background: var(--bcol, #EFEFEF); color: var(--bink, #1A1D2E); font: 700 14px/1 var(--body); padding: 7px 13px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,0.35); white-space: nowrap; }
+.belt-count { font: 700 14px/1 var(--body); color: #AEBAD6; white-space: nowrap; }
+.reset-all { background: transparent; border: 1.5px solid rgba(255, 255, 255, 0.35); color: #AEBAD6; border-radius: 999px; padding: 6px 12px; font: 600 13px/1 var(--body); cursor: pointer; white-space: nowrap; }
+.reset-all:hover { border-color: var(--accent); color: #FFFFFF; }
+.reset-all.arm { border-color: var(--warn); color: var(--warn); }
+.katas { display: flex; flex-wrap: wrap; gap: 6px; }
+.kata-tab { width: 40px; height: 44px; border-radius: 10px; border: 1.5px solid rgba(255, 255, 255, 0.35); background: transparent; color: #FFFFFF; font: 700 17px/1 var(--body); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0; }
+.kata-tab:hover:not(:disabled) { border-color: var(--accent); }
+.kata-tab.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.kata-tab:disabled { opacity: 0.35; cursor: not-allowed; }
+.pips { display: flex; gap: 3px; }
+.pip { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.3); }
+.pip.on { background: var(--accent); }
+.kata-tab.active .pip { background: rgba(23, 32, 58, 0.25); }
+.kata-tab.active .pip.on { background: var(--brand); }
+
+/* ---------- Layout ---------- */
+.layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 262px minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; padding: 16px; }
+.aside { min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; overflow: auto; }
+.middle { min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; overflow: auto; }
+.right { min-height: 0; min-width: 0; display: flex; flex-direction: column; background: var(--term-bg); border-radius: 12px; overflow: hidden; color: var(--term-ink); }
+
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
+.brief { padding: 13px 18px; display: flex; flex-direction: column; gap: 8px; flex: 0 0 auto; }
+.eyebrow { font: 700 12px/1.2 var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--eyebrow); margin: 0; }
+.brief h1 { font: 700 25px/1.15 var(--display); color: var(--brand); margin: 0; text-wrap: balance; }
+.brief p.task { margin: 0; max-width: 72ch; }
+.goal { margin: 0; padding: 8px 12px; background: #FDF6E3; border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; font-size: 16px; }
+.goal code { font: 600 15px/1.4 var(--mono); background: #FFFFFF; border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+
+/* Stage switch */
+.stages { display: flex; gap: 8px; flex-wrap: wrap; }
+.stage { flex: 1 1 140px; text-align: left; border: 1.5px solid var(--line); background: #FAFAF7; color: var(--muted); border-radius: 10px; padding: 7px 12px; cursor: pointer; display: flex; align-items: center; gap: 9px; }
+.stage .num { width: 22px; height: 22px; border-radius: 50%; background: var(--line); color: var(--brand); font: 700 13px/22px var(--body); text-align: center; flex: 0 0 auto; }
+.stage .lbl { font: 700 15px/1.2 var(--body); }
+.stage.active { border-color: var(--brand-2); background: #FFFFFF; color: var(--brand); box-shadow: inset 0 0 0 1.5px var(--brand-2); }
+.stage.active .num { background: var(--brand-2); color: #FFFFFF; }
+.stage.done .num { background: var(--teal); color: #FFFFFF; }
+.stage:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.hint summary { cursor: pointer; font-weight: 700; color: var(--brand-2); font-size: 16px; }
+.hint-code { font: 15px/1.55 var(--mono); background: #EFF2F8; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 8px 0 0; white-space: pre; overflow-x: auto; }
+.results { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
+.results li { padding: 7px 12px; border-radius: 8px; font-size: 16px; }
+.results li.ok { background: #E4F5F0; color: #0A4D40; }
+.results li.bad { background: #FBEAE7; color: #7A1F16; }
+.verdict { font: 700 17px/1.3 var(--body); color: var(--brand); min-height: 1.3em; margin: 0; }
+
+.panel-title { margin: 0; font: 700 12px/1.2 var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--eyebrow); display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.panel-title span { letter-spacing: 0; text-transform: none; font-weight: 400; color: var(--muted); font-size: 14px; }
+
+/* ---------- Toolbox ---------- */
+.toolbox { padding: 12px; display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; overflow: auto; }
+.toolbox > * { flex-shrink: 0; }
+.palette { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.pal { display: block; width: 100%; text-align: left; border: 0; border-radius: 10px; padding: 8px 10px; background: var(--c); color: #FFFFFF; font: 700 15px/1.9 var(--body); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.pal:hover { filter: brightness(1.08); }
+.pf { display: inline-block; background: #FFFFFF; color: #13262A; border-radius: 6px; padding: 0 8px; font-weight: 600; line-height: 1.5; }
+.pv { display: inline-block; background: #FFFFFF; color: #4F6B6E; border-radius: 999px; padding: 0 9px; font-weight: 600; font-size: 14px; line-height: 1.5; }
+.pbody { display: block; margin: 2px 0 2px 10px; padding-left: 8px; border-left: 4px solid rgba(255, 255, 255, 0.5); font-size: 13px; font-weight: 400; opacity: 0.9; }
+.vars { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 30px; }
+.vars-label { font: 700 14px/1.2 var(--body); color: var(--brand); margin-right: 4px; }
+.divider { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
+.trash { border: 2px dashed #C9B6B3; border-radius: 10px; padding: 6px 8px; text-align: center; font: 700 15px/1.3 var(--body); color: #7A1F16; opacity: 0.5; }
+.dragging .trash { opacity: 1; background: #FBEAE7; border-color: #B3261E; }
+
+/* ---------- Python reference card ---------- */
+.ref { padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow: auto; min-height: 0; }
+.ref > * { flex-shrink: 0; }
+.ref-item { border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+.ref-item h3 { margin: 0; padding: 6px 10px; background: var(--c); color: #FFFFFF; font: 700 14px/1.3 var(--body); }
+.ref-item pre { margin: 0; padding: 8px 10px; font: 13px/1.55 var(--mono); white-space: pre-wrap; word-break: break-word; background: #FAFAF7; }
+.ref-note { margin: 0; font-size: 14px; color: var(--muted); }
+.ref-note code { font: 600 13px/1.4 var(--mono); }
+
+/* ---------- Program / editor panel ---------- */
+.work { padding: 11px 14px; display: flex; flex-direction: column; gap: 9px; flex: 1 0 auto; min-height: 430px; }
+.work-head { display: flex; align-items: center; gap: 10px; }
+.work-head .spacer { flex: 1; }
+.workspace { flex: 1 1 auto; min-height: 120px; overflow: auto; background: #F7F8FB; border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; }
+.status { margin: 0; min-height: 1.3em; font-size: 15px; color: var(--muted); }
+.pyview { border-radius: 10px; overflow: hidden; background: var(--code-bg); flex: 0 0 auto; }
+.pyview summary { cursor: pointer; padding: 9px 14px; background: #0C1324; color: var(--code-ink); font: 600 14px/1.2 var(--body); }
+.pyview pre { margin: 0; padding: 12px 14px; color: var(--code-ink); font: 14px/1.55 var(--mono); white-space: pre; overflow: auto; max-height: 220px; }
+
+/* ---------- Code editor ---------- */
+.editor { flex: 1 1 auto; min-height: 200px; display: flex; background: var(--code-bg); border-radius: 10px; overflow: hidden; }
+.gutter { flex: 0 0 auto; padding: 10px 8px 10px 12px; text-align: right; color: #5E6B8C; font: 14px/1.6 var(--mono); background: #0C1324; overflow: hidden; user-select: none; -webkit-user-select: none; white-space: pre; }
+.editor textarea { flex: 1 1 auto; min-width: 0; margin: 0; padding: 10px 12px; border: 0; outline: none; resize: none; background: transparent; color: var(--code-ink); font: 14px/1.6 var(--mono); white-space: pre; overflow: auto; tab-size: 4; caret-color: var(--accent); }
+.editor textarea::placeholder { color: #5E6B8C; }
+
+/* ---------- Blocks ---------- */
+.block { background: var(--c); color: #FFFFFF; border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; user-select: none; -webkit-user-select: none; }
+.block.bad { box-shadow: 0 0 0 3px #FF6B5E; }
+.bhead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 7px; font: 700 16px/1.3 var(--body); cursor: grab; touch-action: none; }
+.word { white-space: nowrap; }
+.block input, .block select { user-select: text; -webkit-user-select: text; }
+.fld { font: 600 15px/1.3 var(--body); color: #13262A; background: #FFFFFF; border: 0; border-radius: 6px; padding: 3px 7px; min-width: 40px; }
+.fld.q { width: 178px; }
+.fld.nm { width: 108px; }
+.fld.nm.invalid { outline: 3px solid #FF6B5E; }
+.fld.v { width: 86px; border-radius: 999px; }
+select.fld { padding: 3px 6px; cursor: pointer; }
+.slot { display: inline-flex; align-items: center; min-height: 30px; padding: 2px; border-radius: 999px; background: #FFFFFF; }
+.slot.hover { box-shadow: 0 0 0 4px var(--accent); }
+.chip { display: inline-flex; align-items: center; gap: 4px; background: #FFE7C2; color: #3A2100; border: 1.5px solid #B8600F; border-radius: 999px; padding: 1px 4px 1px 10px; font: 700 15px/1.4 var(--mono); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.chip.missing { background: #FBEAE7; border-color: #B3261E; color: #7A1F16; }
+.chip .x { background: transparent; border: 0; color: inherit; font: 700 16px/1 var(--body); padding: 0 4px; cursor: pointer; }
+.del { margin-left: auto; background: rgba(255, 255, 255, 0.25); border: 0; color: #FFFFFF; border-radius: 6px; width: 28px; height: 28px; font: 700 18px/1 var(--body); cursor: pointer; }
+.del:hover { background: rgba(255, 255, 255, 0.4); }
+.body { display: flex; flex-direction: column; margin-left: 12px; padding-left: 10px; border-left: 4px solid rgba(255, 255, 255, 0.5); }
+.drop { height: 10px; margin: 2px 0; border-radius: 6px; box-sizing: border-box; }
+.dragging .drop { height: 34px; margin: 3px 0; border: 2px dashed rgba(23, 32, 58, 0.35); background: rgba(23, 32, 58, 0.06); }
+.dragging .drop[data-before=""] { flex: 1 0 48px; }
+.dragging .body .drop { border-color: rgba(255, 255, 255, 0.85); background: rgba(255, 255, 255, 0.15); }
+.drop.hover { background: var(--accent); border-color: #C9A000; }
+.empty-note { color: var(--muted); margin: 6px 4px; font-size: 16px; }
+.ghost { position: fixed; z-index: 100; pointer-events: none; transform: translate(-50%, -50%); color: #FFFFFF; padding: 8px 14px; border-radius: 10px; font: 700 16px/1.3 var(--body); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25); white-space: nowrap; }
+.dragging, .dragging * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
+
+/* ---------- Buttons ---------- */
+.btn { font: 700 16px/1 var(--body); padding: 10px 16px; border-radius: 9px; border: 1.5px solid var(--brand-2); background: var(--paper); color: var(--brand); cursor: pointer; }
+.btn:hover:not(:disabled) { background: #E9EDF7; }
+.btn.small { font-size: 14px; padding: 7px 12px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover:not(:disabled) { background: #FFD47E; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; flex: 0 0 auto; }
+.keys { margin-left: auto; color: var(--muted); font-size: 14px; }
+
+/* ---------- Terminal ---------- */
+.termbar { display: flex; justify-content: space-between; align-items: center; padding: 9px 14px; background: #080C18; font: 700 12px/1 var(--body); letter-spacing: 0.1em; text-transform: uppercase; color: var(--term-mute); }
+.termbar button { background: transparent; border: 1px solid #27304A; color: var(--term-ink); border-radius: 6px; padding: 4px 10px; font: 600 13px/1 var(--body); cursor: pointer; }
+.term { flex: 1; min-height: 0; overflow: auto; padding: 14px 16px; font: 15px/1.6 var(--mono); }
+.line { white-space: pre-wrap; word-break: break-word; }
+.line.out { color: var(--term-ink); }
+.line.echo { color: var(--accent); }
+.line.err { color: var(--err); }
+.line.sys { color: var(--term-mute); }
+.line.ok { color: #7BE3C0; font-weight: 600; }
+.inputrow { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid #1C2440; font: 15px/1.6 var(--mono); }
+.prompt { color: var(--term-ink); white-space: pre; }
+.inputrow input { flex: 1; min-width: 0; background: transparent; border: 0; outline: none; color: var(--accent); font: 15px/1.6 var(--mono); caret-color: var(--accent); }
+
+/* ---------- Confetti ---------- */
+.confetti { position: fixed; top: 0; left: 0; right: 0; height: 0; overflow: visible; pointer-events: none; z-index: 200; }
+.confetti span { position: absolute; top: -24px; width: var(--w); height: var(--h); background: var(--col); border-radius: 2px; animation: confetti-fall var(--dur) cubic-bezier(0.2, 0.6, 0.4, 1) var(--delay) forwards; }
+@keyframes confetti-fall {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate3d(var(--drift), 105vh, 0) rotate(var(--spin)); opacity: 0; }
+}
+
+@media (max-width: 1000px) {
+  html, body { height: auto; }
+  .layout { grid-template-columns: 1fr; }
+  .aside, .middle { overflow: visible; }
+  .toolbox, .ref { overflow: visible; }
+  .palette { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+  .work { height: auto; min-height: 460px; }
+  .workspace { min-height: 240px; }
+  .editor { min-height: 280px; }
+  .right { min-height: 380px; }
+  .belt { margin-left: 0; }
+  .keys { margin-left: 0; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="mark">
+    <p class="brand">Python Dojo</p>
+    <span class="admin-badge" id="adminBadge" hidden>Admin mode</span>
+  </div>
+  <p class="tagline">Build your skills so you can build the apps, the AI and the data of the future.</p>
+  <div class="belt">
+    <span class="belt-pill" id="beltPill">White belt</span>
+    <span class="belt-count" id="beltCount">0 / 10 katas</span>
+    <button type="button" class="reset-all" id="resetAll">Reset</button>
+  </div>
+  <nav class="katas" id="katas" aria-label="Katas"></nav>
+</header>
+
+<main class="layout">
+  <aside class="aside" aria-label="Toolbox and reference">
+    <div class="card toolbox" id="toolboxCard">
+      <p class="panel-title">Toolbox <span>drag or click to add</span></p>
+      <div class="vars" id="varsBox" hidden>
+        <span class="vars-label">Variables</span>
+        <span id="varChips" style="display:contents"></span>
+      </div>
+      <hr class="divider" id="varsDivider" hidden>
+      <div class="trash" id="trash" data-trash hidden>Drop a block here to remove it</div>
+      <div class="palette" id="palette"></div>
+    </div>
+    <div class="card ref" id="refCard" hidden>
+      <p class="panel-title">Python reference <span>block &rarr; code</span></p>
+      <div id="refList"></div>
+      <hr class="divider">
+      <p class="ref-note">Indent the lines inside an <code>if</code> or a loop by four spaces. Press Tab in the editor to do it.</p>
+      <p class="ref-note">Comparisons: <code>==</code> <code>!=</code> <code>&lt;</code> <code>&gt;</code> <code>&lt;=</code> <code>&gt;=</code></p>
+    </div>
+  </aside>
+
+  <section class="middle" aria-label="Kata and your work">
+    <div class="card brief">
+      <p class="eyebrow" id="kataLabel"></p>
+      <h1 id="kataTitle"></h1>
+      <p class="task" id="kataBrief"></p>
+      <p class="goal" id="kataGoal"></p>
+      <div class="stages" id="stages">
+        <button type="button" class="stage" id="stageBlocks">
+          <span class="num">1</span><span class="lbl">Build it with blocks</span>
+        </button>
+        <button type="button" class="stage" id="stagePython">
+          <span class="num">2</span><span class="lbl">Write it in Python</span>
+        </button>
+      </div>
+      <details class="hint" id="hint">
+        <summary id="hintSummary">Show a hint</summary>
+        <pre class="hint-code" id="hintCode"></pre>
+      </details>
+      <ul class="results" id="results" hidden></ul>
+      <p class="verdict" id="verdict" aria-live="polite"></p>
+    </div>
+
+    <div class="card work">
+      <div class="work-head">
+        <p class="panel-title" id="workTitle">Your blocks <span id="blockCount"></span></p>
+        <span class="spacer"></span>
+        <button type="button" class="btn small" id="clearWork">Clear</button>
+      </div>
+
+      <div class="workspace" id="workspace" aria-label="Program blocks"></div>
+
+      <div class="editor" id="editorWrap" hidden>
+        <div class="gutter" id="gutter" aria-hidden="true">1</div>
+        <textarea id="code" spellcheck="false" autocapitalize="off" autocorrect="off"
+          aria-label="Python code editor" placeholder="# Type your Python here"></textarea>
+      </div>
+
+      <p class="status" id="status" aria-live="polite"></p>
+
+      <div class="actions">
+        <button type="button" class="btn primary" id="run" disabled>Run</button>
+        <button type="button" class="btn" id="next" hidden></button>
+        <span class="keys">Ctrl+Enter runs your program</span>
+      </div>
+
+      <details class="pyview" id="pyview">
+        <summary id="pyviewSummary">See the Python your blocks make</summary>
+        <pre id="pyPreview"></pre>
+      </details>
+    </div>
+  </section>
+
+  <section class="right" aria-label="Terminal">
+    <div class="termbar">
+      <span>Terminal</span>
+      <button type="button" id="clearTerm">Clear</button>
+    </div>
+    <div class="term" id="term" role="log" aria-live="polite"></div>
+    <div class="inputrow" id="inputRow" hidden>
+      <span class="prompt" id="prompt"></span>
+      <input id="termInput" type="text" autocomplete="off" aria-label="Type your answer and press Enter">
+    </div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+
+<script type="text/plain" id="py-harness">
+import ast
+import json
+import sys
+
+
+class _Stop(BaseException):
+    """Raised when a program runs too many steps, usually because of an endless loop."""
+
+
+async def ask_input(prompt=""):
+    answer = await askInput(str(prompt))
+    return str(answer)
+
+
+class _AwaitInput(ast.NodeTransformer):
+    """Turns each input(...) call into await __ask_input(...), so the page can wait for the typed answer."""
+
+    def visit_Call(self, node):
+        self.generic_visit(node)
+        if isinstance(node.func, ast.Name) and node.func.id == "input":
+            node.func = ast.Name(id="__ask_input", ctx=ast.Load())
+            return ast.Await(value=node)
+        return node
+
+
+def _make_tracer(limit):
+    count = [0]
+
+    def local_trace(frame, event, arg):
+        if event == "line":
+            count[0] += 1
+            if count[0] > limit:
+                raise _Stop()
+        return local_trace
+
+    def global_trace(frame, event, arg):
+        if frame.f_code.co_filename == "<student>":
+            return local_trace
+        return None
+
+    return global_trace
+
+
+def _explain(exc):
+    if isinstance(exc, SyntaxError):
+        head = "IndentationError" if isinstance(exc, IndentationError) else "SyntaxError"
+        return head + " on line " + str(exc.lineno) + ": " + str(exc.msg)
+    line = None
+    tb = exc.__traceback__
+    while tb is not None:
+        if tb.tb_frame.f_code.co_filename == "<student>":
+            line = tb.tb_lineno
+        tb = tb.tb_next
+    where = " on line " + str(line) if line else ""
+    return type(exc).__name__ + where + ": " + str(exc)
+
+
+async def run_student(source, max_steps):
+    try:
+        tree = _AwaitInput().visit(ast.parse(source, filename="<student>"))
+        body = tree.body or [ast.Pass()]
+        main = ast.AsyncFunctionDef(
+            name="student_main",
+            args=ast.arguments(posonlyargs=[], args=[], vararg=None, kwonlyargs=[],
+                               kw_defaults=[], kwarg=None, defaults=[]),
+            body=body,
+            decorator_list=[],
+            returns=None,
+            type_comment=None,
+        )
+        module = ast.fix_missing_locations(ast.Module(body=[main], type_ignores=[]))
+        namespace = {"__ask_input": ask_input}
+        exec(compile(module, "<student>", "exec"), namespace)
+        sys.settrace(_make_tracer(max_steps))
+        try:
+            await namespace["student_main"]()
+        finally:
+            sys.settrace(None)
+        result = {"ok": True, "error": "", "limited": False}
+    except _Stop:
+        result = {"ok": False, "limited": True,
+                  "error": "Stopped: your program ran for too long. Check that your loop can finish."}
+    except BaseException as exc:
+        result = {"ok": False, "limited": False, "error": _explain(exc)}
+    return json.dumps(result)
+
+
+def analyse(source):
+    """Reads the shape of a program without running it, so a kata can insist on
+    the right construct rather than just the right output."""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return json.dumps({"error": True})
+
+    counts = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    counts[target.id] = counts.get(target.id, 0) + 1
+        elif isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name):
+            counts[node.target.id] = counts.get(node.target.id, 0) + 1
+    known = set(counts)
+
+    info = {"error": False, "assigns": False, "maths": False, "if_compare": False,
+            "if_else": False, "while": False, "for": False, "input": False,
+            "input_int": False, "print": False, "prints": 0,
+            "counts": counts, "aug": [], "printed_names": []}
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign):
+            info["assigns"] = True
+            if isinstance(node.value, ast.BinOp) and any(isinstance(n, ast.Name) for n in ast.walk(node.value)):
+                info["maths"] = True
+        elif isinstance(node, ast.AugAssign):
+            info["maths"] = True
+            if isinstance(node.target, ast.Name):
+                info["aug"].append(node.target.id)
+        elif isinstance(node, ast.If):
+            if isinstance(node.test, ast.Compare):
+                used = {n.id for n in ast.walk(node.test) if isinstance(n, ast.Name)}
+                if used & known:
+                    info["if_compare"] = True
+            if node.orelse:
+                info["if_else"] = True
+        elif isinstance(node, ast.While):
+            info["while"] = True
+        elif isinstance(node, ast.For):
+            info["for"] = True
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            if node.func.id == "input":
+                info["input"] = True
+            elif node.func.id == "print":
+                info["print"] = True
+                info["prints"] += 1
+                for arg in node.args:
+                    if isinstance(arg, ast.Name):
+                        info["printed_names"].append(arg.id)
+            elif node.func.id == "int":
+                for arg in node.args:
+                    if isinstance(arg, ast.Call) and isinstance(arg.func, ast.Name) and arg.func.id == "input":
+                        info["input_int"] = True
+
+    return json.dumps(info)
+</script>
+
+<script>
+(() => {
+  'use strict';
+
+  const MAX_STEPS = 200000;
+  const MAX_LINES = 1200;           // output lines kept per run, so a runaway loop cannot freeze the page
+  // Add ?isAdmin=true to the address to unlock every kata and both stages
+  const isAdmin = new URLSearchParams(location.search).get('isAdmin') === 'true';
+
+  // Colours for each kind of block.
+  const CATS = { input: '#0B6E66', out: '#2357B8', vars: '#B8600F', sel: '#6B3FB0', loop: '#17703F' };
+
+  const OPS = [['+', '+'], ['-', '−'], ['*', '×'], ['/', '÷']];
+  const CMPS = [['==', '=='], ['!=', '≠'], ['<', '<'], ['>', '>'], ['<=', '≤'], ['>=', '≥']];
+
+  // Token kinds that make up a block's shape:
+  // word: fixed text. text: free text. name: variable name. value: a typed value or a dragged variable.
+  // pick: a drop-down. body: a set of blocks inside a C-shaped block.
+  const W = (text) => ({ t: 'word', text });
+  const TEXT = (key, ph) => ({ t: 'text', key, ph });
+  const NAME = (key) => ({ t: 'name', key });
+  const VAL = (key, when) => ({ t: 'value', key, when });
+  const PICK = (key, options) => ({ t: 'pick', key, options });
+  const BODY = (key) => ({ t: 'body', key });
+
+  const BLOCKS = {
+    print: { label: 'print', cat: 'out', tokens: [W('print'), VAL('v')] },
+    set: { label: 'set', cat: 'vars', tokens: [W('set'), NAME('n'), W('='), VAL('a'), PICK('op', [['', 'no maths'], ...OPS]), VAL('b', 'op')] },
+    ask: { label: 'input', cat: 'input', tokens: [NAME('n'), W('= input'), TEXT('q', 'question'), PICK('ty', [['text', 'text'], ['number', 'number']])] },
+    change: { label: 'change', cat: 'vars', tokens: [W('change'), NAME('n'), W('by'), PICK('op', OPS), VAL('b')] },
+    if: { label: 'if', cat: 'sel', tokens: [W('if'), VAL('a'), PICK('c', CMPS), VAL('b'), W('then'), BODY('body')] },
+    ifelse: { label: 'if else', cat: 'sel', tokens: [W('if'), VAL('a'), PICK('c', CMPS), VAL('b'), W('then'), BODY('body'), W('else'), BODY('alt')] },
+    repeat: { label: 'repeat', cat: 'loop', tokens: [W('repeat'), VAL('times'), W('times'), BODY('body')] },
+    while: { label: 'while', cat: 'loop', tokens: [W('while'), VAL('a'), PICK('c', CMPS), VAL('b'), W('do'), BODY('body')] },
+  };
+  const PAL_ORDER = ['print', 'set', 'ask', 'change', 'if', 'ifelse', 'repeat', 'while'];
+
+  // The Python each block turns into, shown in the reference card during stage 2.
+  const REF = {
+    print: ['print("some text")', 'print(belt)'],
+    set: ['belt = "white"', 'total = kicks * 3'],
+    ask: ['name = input("Name? ")', 'age = int(input("Age? "))'],
+    change: ['score = score + 5'],
+    if: ['if age >= 13:', '    print("Yes")'],
+    ifelse: ['if score >= 8:', '    print("Pass")', 'else:', '    print("Try again")'],
+    repeat: ['for i in range(5):', '    print("Kick!")'],
+    while: ['while count <= 3:', '    print(count)', '    count = count + 1'],
+  };
+
+  // Words Python will not accept as variable names, including the builtins the katas use.
+  const PY_WORDS = new Set(['False', 'None', 'True', 'and', 'as', 'assert', 'async', 'await', 'break', 'class',
+    'continue', 'def', 'del', 'elif', 'else', 'except', 'finally', 'for', 'from', 'global', 'if', 'import', 'in',
+    'is', 'lambda', 'nonlocal', 'not', 'or', 'pass', 'raise', 'return', 'try', 'while', 'with', 'yield',
+    'print', 'input', 'int', 'str', 'range']);
+
+  const BELTS = [
+    { at: 0, name: 'White belt', col: '#EFEFEF', ink: '#1A1D2E' },
+    { at: 2, name: 'Yellow belt', col: '#F2CE3B', ink: '#1A1D2E' },
+    { at: 4, name: 'Orange belt', col: '#E08A1E', ink: '#FFFFFF' },
+    { at: 6, name: 'Green belt', col: '#2E8B57', ink: '#FFFFFF' },
+    { at: 8, name: 'Blue belt', col: '#2357B8', ink: '#FFFFFF' },
+    { at: 9, name: 'Brown belt', col: '#7A4B2A', ink: '#FFFFFF' },
+    { at: 10, name: 'Black belt', col: '#1A1A1A', ink: '#FFFFFF' },
+  ];
+
+  const pass = (msg) => ({ ok: true, msg });
+  const fail = (msg) => ({ ok: false, msg });
+  const NOT_READY = 'Your program could not be read. In blocks, look for red blocks with empty slots. In Python, check the error in the terminal.';
+
+  // Exact wording the katas ask for. The checks look for these strings.
+  const S = {
+    welcome: 'Welcome to the Python Dojo!',
+    nameQ: 'What is your name?',
+    join: 'You can join the dojo',
+    keep: 'Keep training',
+    black: 'Black belt',
+    kataQ: 'How many katas have you done?',
+    kick: 'Kick!',
+  };
+
+  // Each kata: the brief shared by both stages, a block-shape hint, a Python hint,
+  // the blocks available in the toolbox, and the checks that both stages must satisfy.
+  const KATAS = [
+    {
+      topic: 'Output',
+      title: 'Say hello to the dojo',
+      brief: 'Every program starts by saying something. Use a print instruction to put one line of text on the screen.',
+      goal: 'The terminal should show: <code>' + S.welcome + '</code>',
+      tools: ['print'],
+      blockHint: 'print [' + S.welcome + ']',
+      pyHint: 'print("' + S.welcome + '")',
+      check: async (code, api) => {
+        const r = await api.run(code, []);
+        if (!r.ok) return [fail(r.error)];
+        return [r.output.some((l) => l.trim() === S.welcome)
+          ? pass('Your program printed the welcome line.')
+          : fail('Print this exactly: ' + S.welcome)];
+      },
+    },
+    {
+      topic: 'Variables',
+      title: 'Store a value in a variable',
+      brief: 'A variable is a labelled box that holds a value. Make a variable called belt and put the text white in it. Then print the variable, not the text.',
+      goal: 'The terminal should show: <code>white</code>',
+      tools: ['print', 'set'],
+      blockHint: 'set [belt] = [white]\nprint [belt]',
+      pyHint: 'belt = "white"\nprint(belt)',
+      check: async (code, api) => {
+        const info = api.analyse(code);
+        if (info.error) return [fail(NOT_READY)];
+        const out = [];
+        out.push(info.counts.belt
+          ? pass('You made a variable called belt.')
+          : fail('Make a variable called belt and set it to white.'));
+        out.push(info.printed_names.includes('belt')
+          ? pass('You printed the variable rather than the text.')
+          : fail('Print the belt variable itself, not the word white typed again.'));
+        const r = await api.run(code, []);
+        if (!r.ok) out.push(fail(r.error));
+        else out.push(r.output.some((l) => l.trim() === 'white')
+          ? pass('The terminal shows white.')
+          : fail('The terminal should show: white'));
+        return out;
+      },
+    },
+    {
+      topic: 'Input',
+      title: 'Ask a question',
+      brief: 'A program gets more useful when it listens. Ask the question below, keep the answer in a variable called name, then print that variable.',
+      goal: 'Ask <code>' + S.nameQ + '</code> and print whatever is typed back.',
+      tools: ['print', 'set', 'ask'],
+      blockHint: 'name = input [' + S.nameQ + '] (text)\nprint [name]',
+      pyHint: 'name = input("' + S.nameQ + ' ")\nprint(name)',
+      check: async (code, api) => {
+        const info = api.analyse(code);
+        if (info.error) return [fail(NOT_READY)];
+        const out = [];
+        out.push(info.input ? pass('Your program asks for input.') : fail('Use an input instruction to ask the question.'));
+        out.push(code.includes(S.nameQ)
+          ? pass('You asked the right question.')
+          : fail('Ask this exactly: ' + S.nameQ));
+        out.push(/^\s*name\s*=\s*(int\s*\(\s*)?input\s*\(/m.test(code)
+          ? pass('The answer is kept in a variable called name.')
+          : fail('Keep the answer in a variable called name.'));
+        for (const typed of ['Ada', 'Grace']) {
+          const r = await api.run(code, [typed]);
+          if (!r.ok) { out.push(fail(r.error)); break; }
+          out.push(r.output.some((l) => l.includes(typed))
+            ? pass('Typed "' + typed + '" and it came back.')
+            : fail('Typed "' + typed + '" but nothing printed it. Print the name variable.'));
+        }
+        return out;
+      },
+    },
+    {
+      topic: 'Maths',
+      title: 'Calculate with a variable',
+      brief: 'Variables can be used in sums. Make a variable called kicks set to 5. Then make total equal to kicks multiplied by 3, and print total.',
+      goal: 'The terminal should show: <code>15</code>',
+      tools: ['print', 'set', 'ask'],
+      blockHint: 'set [kicks] = [5]\nset [total] = [kicks] × [3]\nprint [total]',
+      pyHint: 'kicks = 5\ntotal = kicks * 3\nprint(total)',
+      check: async (code, api) => {
+        const info = api.analyse(code);
+        if (info.error) return [fail(NOT_READY)];
+        const out = [];
+        out.push(info.counts.kicks ? pass('You made a variable called kicks.') : fail('Make a variable called kicks set to 5.'));
+        out.push(info.maths
+          ? pass('You used a variable inside a calculation.')
+          : fail('Work total out from kicks, rather than typing 15 yourself.'));
+        const r = await api.run(code, []);
+        if (!r.ok) out.push(fail(r.error));
+        else out.push(r.output.some((l) => l.trim() === '15')
+          ? pass('The terminal shows 15.')
+          : fail('The terminal should show: 15'));
+        return out;
+      },
+    },
+    {
+      topic: 'Variables',
+      title: 'Update a variable',
+      brief: 'A variable can be changed after it is made, using its own value. Set score to 20, then change it by adding 5, then print it.',
+      goal: 'The terminal should show: <code>25</code>',
+      tools: ['print', 'set', 'ask', 'change'],
+      blockHint: 'set [score] = [20]\nchange [score] by [+] [5]\nprint [score]',
+      pyHint: 'score = 20\nscore = score + 5\nprint(score)',
+      check: async (code, api) => {
+        const info = api.analyse(code);
+        if (info.error) return [fail(NOT_READY)];
+        const out = [];
+        const touched = info.counts.score || 0;
+        out.push(touched >= 2
+          ? pass('You set score and then changed it.')
+          : fail('Set score to 20 first, then change it by + 5 on a second line.'));
+        out.push(info.maths
+          ? pass('The new value is worked out from the old one.')
+          : fail('Change score using its own value, rather than setting it straight to 25.'));
+        const r = await api.run(code, []);
+        if (!r.ok) out.push(fail(r.error));
+        else out.push(r.output.some((l) => l.trim() === '25')
+          ? pass('The terminal shows 25.')
+          : fail('The terminal should show: 25'));
+        return out;
+      },
+    },
+    {
+      topic: 'Selection',
+      title: 'Make a decision',
+      brief: 'Selection lets a program choose. Set age to 14. Then check whether age is 13 or more, and only if it is, print the message below.',
+      goal: 'Print <code>' + S.join + '</code> inside the if.',
+      tools: ['print', 'set', 'ask', 'change', 'if'],
+      blockHint: 'set [age] = [14]\nif [age] ≥ [13] then\n    print [' + S.join + ']',
+      pyHint: 'age = 14\nif age >= 13:\n    print("' + S.join + '")',
+      check: async (code, api) => {
+        const info = api.analyse(code);
+        if (info.error) return [fail(NOT_READY)];
+        const out = [];
+        out.push(info.counts.age ? pass('You made a variable called age.') : fail('Make a variable called age set to 14.'));
+        out.push(info.if_compare
+          ? pass('You compared the variable in an if.')
+          : fail('Use an if that compares age, for example age >= 13.'));
+        const r = await api.run(code, []);
+        if (!r.ok) out.push(fail(r.error));
+        else out.push(r.output.some((l) => l.trim() === S.join)
+          ? pass('The message printed inside the if.')
+          : fail('Print this inside the if: ' + S.join));
+        return out;
+      },
+    },
+    {
+      topic: 'Selection',
+      title: 'Two paths',
+      brief: 'An if can have an else: one path when the test is true, another when it is false. Set score to 7. If score is 8 or more print the first message, otherwise print the second.',
+      goal: 'With score at 7 the terminal should show: <code>' + S.keep + '</code> (the other message is <code>' + S.black + '</code>)',
+      tools: ['print', 'set', 'ask', 'change', 'if', 'ifelse'],
+      blockHint: 'set [score] = [7]\nif [score] ≥ [8] then\n    print [' + S.black + ']\nelse\n    print [' + S.keep + ']',
+      pyHint: 'score = 7\nif score >= 8:\n    print("' + S.black + '")\nelse:\n    print("' + S.keep + '")',
+      check: async (code, api) => {
+        const info = api.analyse(code);
+        if (info.error) return [fail(NOT_READY)];
+        const out = [];
+        out.push(info.if_else && info.if_compare
+          ? pass('You used an if with an else, comparing a variable.')
+          : fail('Use an if with an else that compares score.'));
+        out.push(code.includes(S.black)
+          ? pass('Both messages are in the program.')
+          : fail('The true path should print: ' + S.black));
+        const r = await api.run(code, []);
+        if (!r.ok) out.push(fail(r.error));
+        else {
+          const shown = r.output.map((l) => l.trim()).filter((l) => l !== '');
+          out.push(shown.includes(S.keep) && !shown.includes(S.black)
+            ? pass('Only the else path ran, which is right for a score of 7.')
+            : fail('With score at 7 the terminal should show only: ' + S.keep));
+        }
+        return out;
+      },
+    },
+    {
+      topic: 'Selection',
+      title: 'Decide on an answer',
+      brief: 'Now put input and selection together. Ask the question below and read the answer as a number into a variable called katas. If katas is 10 or more print the first message, otherwise print the second.',
+      goal: '<code>10</code> or more prints <code>' + S.black + '</code>, anything less prints <code>' + S.keep + '</code>',
+      tools: ['print', 'set', 'ask', 'change', 'if', 'ifelse'],
+      blockHint: 'katas = input [' + S.kataQ + '] (number)\nif [katas] ≥ [10] then\n    print [' + S.black + ']\nelse\n    print [' + S.keep + ']',
+      pyHint: 'katas = int(input("' + S.kataQ + ' "))\nif katas >= 10:\n    print("' + S.black + '")\nelse:\n    print("' + S.keep + '")',
+      check: async (code, api) => {
+        const info = api.analyse(code);
+        if (info.error) return [fail(NOT_READY)];
+        const out = [];
+        out.push(code.includes(S.kataQ)
+          ? pass('You asked the right question.')
+          : fail('Ask this exactly: ' + S.kataQ));
+        out.push(info.input_int
+          ? pass('The answer is read as a number.')
+          : fail('Read the answer as a number: set the input block to number, or use int(input(...)).'));
+        out.push(info.counts.katas
+          ? pass('The answer is kept in a variable called katas.')
+          : fail('Keep the answer in a variable called katas.'));
+        out.push(info.if_else
+          ? pass('You used an if with an else.')
+          : fail('Use an if with an else to choose between the two messages.'));
+        const trials = [['12', S.black, S.keep], ['3', S.keep, S.black]];
+        for (const [typed, want, avoid] of trials) {
+          const r = await api.run(code, [typed]);
+          if (!r.ok) { out.push(fail(r.error)); break; }
+          const shown = r.output.map((l) => l.trim()).filter((l) => l !== '');
+          out.push(shown.includes(want) && !shown.includes(avoid)
+            ? pass('Typed ' + typed + ' and got "' + want + '".')
+            : fail('Typed ' + typed + ', so the terminal should show only: ' + want));
+        }
+        return out;
+      },
+    },
+    {
+      topic: 'Iteration',
+      title: 'Repeat a fixed number of times',
+      brief: 'Iteration saves you writing the same line again and again. Repeat five times, and each time print the word below. Write the print once, inside the loop.',
+      goal: 'Five lines, each showing: <code>' + S.kick + '</code>',
+      tools: ['print', 'set', 'ask', 'change', 'if', 'ifelse', 'repeat'],
+      blockHint: 'repeat [5] times\n    print [' + S.kick + ']',
+      pyHint: 'for i in range(5):\n    print("' + S.kick + '")',
+      check: async (code, api) => {
+        const info = api.analyse(code);
+        if (info.error) return [fail(NOT_READY)];
+        const out = [];
+        out.push(info.for
+          ? pass('You used a counted loop.')
+          : fail('Use a repeat block, which becomes for i in range(5) in Python.'));
+        out.push(info.prints === 1
+          ? pass('There is one print, inside the loop.')
+          : fail('Write print once only, inside the loop, and let the loop repeat it.'));
+        const r = await api.run(code, []);
+        if (!r.ok) out.push(fail(r.error));
+        else {
+          const shown = r.output.map((l) => l.trim()).filter((l) => l !== '');
+          out.push(shown.length === 5 && shown.every((l) => l === S.kick)
+            ? pass('Five lines of ' + S.kick)
+            : fail('The terminal should show exactly five lines, each: ' + S.kick));
+        }
+        return out;
+      },
+    },
+    {
+      topic: 'Iteration',
+      title: 'Loop while something is true',
+      brief: 'A while loop keeps going as long as its test holds. Set count to 1. While count is 3 or less, print count and then add 1 to it. Make sure the loop can finish.',
+      goal: 'Three lines showing <code>1</code>, <code>2</code> and <code>3</code>',
+      tools: ['print', 'set', 'ask', 'change', 'if', 'ifelse', 'repeat', 'while'],
+      blockHint: 'set [count] = [1]\nwhile [count] ≤ [3] do\n    print [count]\n    change [count] by [+] [1]',
+      pyHint: 'count = 1\nwhile count <= 3:\n    print(count)\n    count = count + 1',
+      check: async (code, api) => {
+        const info = api.analyse(code);
+        if (info.error) return [fail(NOT_READY)];
+        const out = [];
+        out.push(info.while
+          ? pass('You used a while loop.')
+          : fail('Use a while loop that runs while count is 3 or less.'));
+        out.push(info.counts.count ? pass('You made a variable called count.') : fail('Make a variable called count set to 1.'));
+        out.push(info.prints === 1
+          ? pass('There is one print, inside the loop.')
+          : fail('Write print once only, inside the loop.'));
+        const r = await api.run(code, []);
+        if (!r.ok) out.push(fail(r.error));
+        else {
+          const shown = r.output.map((l) => l.trim()).filter((l) => l !== '');
+          out.push(shown.join(',') === '1,2,3'
+            ? pass('The loop counted 1, 2, 3 and then stopped.')
+            : fail('The terminal should show 1, 2 and 3, one per line.'));
+        }
+        return out;
+      },
+    },
+  ];
+
+  // ---------- Elements ----------
+
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    badge: $('adminBadge'), katas: $('katas'), beltPill: $('beltPill'), beltCount: $('beltCount'), resetAll: $('resetAll'),
+    kataLabel: $('kataLabel'), kataTitle: $('kataTitle'), kataBrief: $('kataBrief'), kataGoal: $('kataGoal'),
+    stageBlocks: $('stageBlocks'), stagePython: $('stagePython'),
+    hint: $('hint'), hintSummary: $('hintSummary'), hintCode: $('hintCode'),
+    results: $('results'), verdict: $('verdict'),
+    toolboxCard: $('toolboxCard'), refCard: $('refCard'), refList: $('refList'),
+    palette: $('palette'), varChips: $('varChips'), varsBox: $('varsBox'), varsDivider: $('varsDivider'),
+    trash: $('trash'), workTitle: $('workTitle'), blockCount: $('blockCount'), clearWork: $('clearWork'),
+    workspace: $('workspace'), editorWrap: $('editorWrap'), gutter: $('gutter'), code: $('code'),
+    status: $('status'), run: $('run'), next: $('next'),
+    pyview: $('pyview'), pyviewSummary: $('pyviewSummary'), pyPreview: $('pyPreview'),
+    term: $('term'), clearTerm: $('clearTerm'), inputRow: $('inputRow'), prompt: $('prompt'), termInput: $('termInput'),
+  };
+
+  // Tiny element builder. Keys: class, text, value, on<event>, anything else becomes an attribute.
+  function h(tag, props, ...kids) {
+    const node = document.createElement(tag);
+    Object.entries(props || {}).forEach(([key, val]) => {
+      if (val === undefined || val === null || val === false) return;
+      if (key === 'class') node.className = val;
+      else if (key === 'text') node.textContent = val;
+      else if (key === 'value') node.value = val;
+      else if (key.startsWith('on')) node.addEventListener(key.slice(2), val);
+      else node.setAttribute(key, val === true ? '' : val);
+    });
+    kids.flat().forEach((kid) => {
+      if (kid === undefined || kid === null || kid === false) return;
+      node.appendChild(typeof kid === 'string' ? document.createTextNode(kid) : kid);
+    });
+    return node;
+  }
+
+  // ---------- State ----------
+
+  let pyReady = false;
+  let runFn = null;
+  let analyseFn = null;
+  let busy = false;
+  let current = 0;
+  let stage = 'blocks';
+  const done = KATAS.map(() => ({ blocks: false, python: false }));
+  const programs = KATAS.map(() => []);
+  const sources = KATAS.map(() => '');
+  let program = programs[0];      // the blocks for the current kata
+  let idCounter = 0;
+  let mode = null;                // null: interactive terminal. Object: a scripted check run.
+  let pendingInput = null;        // resolves the terminal input row
+  let drag = null;                // the drag in progress, if any
+  let justDragged = false;        // stops a drag from also counting as a click
+  let hoverEl = null;
+  let termCount = 0;
+
+  const unlocked = (i) => isAdmin || i === 0 || done[i - 1].python;
+
+  // ---------- Saved progress ----------
+  // Kept in this browser only, so a reload or a lunch break does not lose the work.
+
+  const SAVE_KEY = 'python-dojo-v1';
+
+  function save() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, done, programs, sources, current, stage }));
+    } catch (err) { /* storage can be off or full; the app simply carries on without it */ }
+  }
+
+  // Rebuilds a saved block through makeBlock, so anything unexpected in storage is dropped.
+  function cleanBlock(raw) {
+    if (!raw || typeof raw !== 'object' || !BLOCKS[raw.type]) return null;
+    const b = makeBlock(raw.type);
+    if (typeof raw.id === 'string' && /^b[0-9]+$/.test(raw.id)) b.id = raw.id;
+    BLOCKS[raw.type].tokens.forEach((tk) => {
+      const got = raw.f && raw.f[tk.key];
+      if ((tk.t === 'text' || tk.t === 'name') && typeof got === 'string') b.f[tk.key] = got;
+      if (tk.t === 'pick' && tk.options.some(([value]) => value === got)) b.f[tk.key] = got;
+      if (tk.t === 'value') {
+        const slot = raw.v && raw.v[tk.key];
+        if (slot && typeof slot.var === 'string') b.v[tk.key] = { var: slot.var };
+        else if (slot && typeof slot.text === 'string') b.v[tk.key] = { text: slot.text };
+      }
+    });
+    b.body = cleanList(raw.body);
+    b.alt = cleanList(raw.alt);
+    return b;
+  }
+
+  const cleanList = (raw) => (Array.isArray(raw) ? raw.map(cleanBlock).filter(Boolean) : []);
+
+  function load() {
+    let data = null;
+    try {
+      data = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    } catch (err) { return; }
+    if (!data || data.v !== 1) return;
+    const sized = (list) => Array.isArray(list) && list.length === KATAS.length;
+    if (!sized(data.done) || !sized(data.programs) || !sized(data.sources)) return;
+    done.forEach((slot, i) => {
+      const saved = data.done[i] || {};
+      slot.blocks = !!saved.blocks;
+      slot.python = !!saved.python;
+    });
+    data.programs.forEach((list, i) => { programs[i] = cleanList(list); });
+    data.sources.forEach((text, i) => { sources[i] = typeof text === 'string' ? text : ''; });
+    // Keep new blocks from clashing with ids that came back from storage.
+    programs.forEach((list) => walk(list, (b) => {
+      const n = parseInt(b.id.slice(1), 10);
+      if (n > idCounter) idCounter = n;
+    }));
+    current = Number.isInteger(data.current) && data.current >= 0 && data.current < KATAS.length
+      ? data.current : 0;
+    if (!unlocked(current)) current = 0;
+    program = programs[current];
+    stage = data.stage === 'python' && (isAdmin || done[current].blocks) ? 'python' : 'blocks';
+  }
+
+  function resetAll() {
+    try { localStorage.removeItem(SAVE_KEY); } catch (err) { /* nothing to clear */ }
+    done.forEach((slot) => { slot.blocks = false; slot.python = false; });
+    programs.forEach((list) => { list.length = 0; });
+    sources.fill('');
+    current = 0;
+    stage = 'blocks';
+    program = programs[0];
+    el.term.innerHTML = '';
+    termCount = 0;
+    clearMarks();
+    renderBrief();
+    renderPalette();
+    renderRef();
+    renderStageUI();
+    renderAll();
+    refresh();
+    termLine('Progress cleared. Starting again at kata 1.', 'sys');
+  }
+  const kataCount = () => done.filter((d) => d.python).length;
+  const beltFor = (n) => BELTS.filter((b) => n >= b.at).pop();
+
+  // ---------- Terminal ----------
+
+  // Program output is capped so a runaway loop cannot freeze the page, but the
+  // system and error lines are never trimmed: they are what explains the stop.
+  function termLine(text, kind) {
+    if (kind === 'out') {
+      termCount += 1;
+      if (termCount === MAX_LINES + 1) termLine('... output trimmed here.', 'sys');
+      if (termCount > MAX_LINES) return;
+    }
+    const div = document.createElement('div');
+    div.className = 'line ' + kind;
+    div.textContent = text;
+    el.term.appendChild(div);
+    el.term.scrollTop = el.term.scrollHeight;
+  }
+
+  function sink(line) {
+    const text = String(line);
+    if (mode) { if (mode.lines.length < MAX_LINES) mode.lines.push(text); }
+    else termLine(text, 'out');
+  }
+
+  function askInput(prompt) {
+    const text = String(prompt);
+    if (mode) return Promise.resolve(mode.inputs.length ? mode.inputs.shift() : '');
+    return new Promise((resolve) => {
+      el.prompt.textContent = text;
+      el.inputRow.hidden = false;
+      el.termInput.value = '';
+      el.termInput.focus();
+      pendingInput = (value) => {
+        el.inputRow.hidden = true;
+        termLine(text + value, 'echo');
+        resolve(value);
+      };
+    });
+  }
+
+  el.termInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && pendingInput) {
+      event.preventDefault();
+      const answer = pendingInput;
+      pendingInput = null;
+      answer(el.termInput.value);
+    }
+  });
+
+  async function execute(source, scripted) {
+    const lines = scripted ? [] : null;
+    mode = scripted ? { lines, inputs: scripted.slice() } : null;
+    let result;
+    try {
+      result = JSON.parse(await runFn(source, MAX_STEPS));
+    } catch (err) {
+      result = { ok: false, error: String(err), limited: false };
+    } finally {
+      mode = null;
+    }
+    return { ok: !!result.ok, error: result.error || '', limited: !!result.limited, output: lines || [] };
+  }
+
+  // ---------- Program model ----------
+
+  const nm = (b) => String(b.f.n || '').trim();
+
+  function validName(name) {
+    return typeof name === 'string' && /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) && !PY_WORDS.has(name);
+  }
+
+  function walk(list, fn) {
+    list.forEach((b) => { fn(b); walk(b.body, fn); walk(b.alt, fn); });
+  }
+
+  function findBlock(list, id) {
+    for (const b of list) {
+      if (b.id === id) return { block: b, list };
+      const inner = findBlock(b.body, id) || findBlock(b.alt, id);
+      if (inner) return inner;
+    }
+    return null;
+  }
+
+  function idsWithin(block) {
+    const ids = new Set([block.id]);
+    walk(block.body, (b) => ids.add(b.id));
+    walk(block.alt, (b) => ids.add(b.id));
+    return ids;
+  }
+
+  // A stack is the main program ('main') or the inside of a block ('blockId:body' or 'blockId:alt').
+  function stackFor(stackId) {
+    if (stackId === 'main') return program;
+    const [id, key] = stackId.split(':');
+    const hit = findBlock(program, id);
+    return hit ? hit.block[key] : null;
+  }
+
+  function makeBlock(type) {
+    const b = { id: 'b' + (++idCounter), type, f: {}, v: {}, body: [], alt: [] };
+    BLOCKS[type].tokens.forEach((tk) => {
+      if (tk.t === 'text' || tk.t === 'name') b.f[tk.key] = '';
+      else if (tk.t === 'pick') b.f[tk.key] = tk.options[0][0];
+      else if (tk.t === 'value') b.v[tk.key] = { text: '' };
+    });
+    return b;
+  }
+
+  function takeBlock(id) {
+    const hit = findBlock(program, id);
+    if (!hit) return null;
+    hit.list.splice(hit.list.indexOf(hit.block), 1);
+    return hit.block;
+  }
+
+  function putBlock(block, stackId, beforeId) {
+    const list = stackFor(stackId);
+    if (!list) return;
+    const i = beforeId ? list.findIndex((b) => b.id === beforeId) : -1;
+    if (i < 0) list.push(block);
+    else list.splice(i, 0, block);
+  }
+
+  function setSlot(blockId, key, value) {
+    const hit = findBlock(program, blockId);
+    if (hit) hit.block.v[key] = value;
+  }
+
+  function clearSlotRef(ref) {
+    const [id, key] = ref.split('.');
+    const hit = findBlock(program, id);
+    if (hit && hit.block.f && key in hit.block.f) { hit.block.f[key] = ''; return; }
+    setSlot(id, key, { text: '' });
+  }
+
+  function allNames() {
+    const names = [];
+    walk(program, (b) => {
+      if (b.type !== 'ask' && b.type !== 'set') return;
+      const n = nm(b);
+      if (validName(n) && !names.includes(n)) names.push(n);
+    });
+    return names;
+  }
+
+  // ---------- Python code from blocks ----------
+
+  // Returns the Python for a value slot, or null if it is empty.
+  function valueCode(slot) {
+    if (!slot) return null;
+    if (slot.var !== undefined) return slot.var;
+    const raw = slot.text;
+    if (!raw || raw.trim() === '') return null;
+    const t = raw.trim();
+    if (/^-?\d+(\.\d+)?$/.test(t)) return t;
+    return JSON.stringify(raw);
+  }
+
+  // Returns a short note for a block that is not finished, or null.
+  function problemOf(b) {
+    for (const tk of BLOCKS[b.type].tokens) {
+      if (tk.t === 'name' && !validName(nm(b))) return 'name needed';
+      if (tk.t === 'value' && (!tk.when || b.f[tk.when]) && valueCode(b.v[tk.key]) === null) return 'value needed';
+    }
+    return null;
+  }
+
+  function genStack(list, depth) {
+    const lines = [];
+    list.forEach((b) => lines.push(...genBlock(b, depth)));
+    return lines;
+  }
+
+  function genBlock(b, depth) {
+    const pad = '    '.repeat(depth);
+    const inner = (list) => {
+      const lines = genStack(list, depth + 1);
+      return lines.length ? lines : [pad + '    pass'];
+    };
+    const problem = problemOf(b);
+    if (problem) return [pad + 'pass  # ' + problem];
+    const v = (key) => valueCode(b.v[key]);
+    const test = () => v('a') + ' ' + b.f.c + ' ' + v('b') + ':';
+    switch (b.type) {
+      case 'ask': {
+        const q = b.f.q;
+        const call = q.trim() ? 'input(' + JSON.stringify(q.endsWith(' ') ? q : q + ' ') + ')' : 'input()';
+        return [pad + nm(b) + ' = ' + (b.f.ty === 'number' ? 'int(' + call + ')' : call)];
+      }
+      case 'print':
+        return [pad + 'print(' + v('v') + ')'];
+      case 'set':
+        return [pad + nm(b) + ' = ' + (b.f.op ? v('a') + ' ' + b.f.op + ' ' + v('b') : v('a'))];
+      case 'change':
+        return [pad + nm(b) + ' = ' + nm(b) + ' ' + b.f.op + ' ' + v('b')];
+      case 'if':
+        return [pad + 'if ' + test(), ...inner(b.body)];
+      case 'ifelse':
+        return [pad + 'if ' + test(), ...inner(b.body), pad + 'else:', ...inner(b.alt)];
+      case 'repeat':
+        return [pad + 'for i in range(' + v('times') + '):', ...inner(b.body)];
+      case 'while':
+        return [pad + 'while ' + test(), ...inner(b.body)];
+      default:
+        return [];
+    }
+  }
+
+  function genProgram() {
+    const lines = genStack(program, 0);
+    return lines.length ? lines.join('\n') + '\n' : '';
+  }
+
+  // The source the current stage is judged on.
+  const currentSource = () => (stage === 'python' ? el.code.value : genProgram());
+
+  // ---------- Rendering blocks ----------
+
+  function slotNode(b, tk) {
+    const ref = b.id + '.' + tk.key;
+    const slot = b.v[tk.key] || { text: '' };
+    if (slot.var !== undefined) {
+      const known = allNames().includes(slot.var);
+      return h('span', { class: 'slot', 'data-slot': ref },
+        h('span', { class: 'chip' + (known ? '' : ' missing'), 'data-var': slot.var, text: slot.var },
+          h('button', { type: 'button', class: 'x', 'aria-label': 'Remove this variable',
+            onclick: () => { b.v[tk.key] = { text: '' }; renderAll(); } }, '×')));
+    }
+    const input = h('input', { class: 'fld v', type: 'text', 'aria-label': 'Typed value', placeholder: 'value',
+      value: slot.text || '',
+      oninput: (e) => { b.v[tk.key] = { text: e.target.value }; refreshLight(); } });
+    return h('span', { class: 'slot', 'data-slot': ref }, input);
+  }
+
+  function tokenNode(b, tk) {
+    if (tk.t === 'word') return h('span', { class: 'word', text: tk.text });
+    if (tk.t === 'text') {
+      return h('input', { class: 'fld q', type: 'text', placeholder: tk.ph, 'aria-label': tk.ph,
+        value: b.f[tk.key],
+        oninput: (e) => { b.f[tk.key] = e.target.value; refreshLight(); } });
+    }
+    if (tk.t === 'name') {
+      const input = h('input', { class: 'fld nm', type: 'text', placeholder: 'name', 'aria-label': 'Variable name',
+        value: b.f[tk.key],
+        oninput: (e) => {
+          b.f[tk.key] = e.target.value;
+          const n = e.target.value.trim();
+          e.target.classList.toggle('invalid', !!n && !validName(n));
+          refreshLight();
+        } });
+      return h('span', { class: 'slot', 'data-slot': b.id + '.' + tk.key, 'data-name-slot': '' }, input);
+    }
+    if (tk.t === 'pick') {
+      const select = h('select', { class: 'fld', 'aria-label': 'Choose an option',
+        onchange: (e) => { b.f[tk.key] = e.target.value; renderAll(); } });
+      tk.options.forEach(([value, label]) => select.appendChild(h('option', { value, text: label })));
+      select.value = b.f[tk.key];
+      return select;
+    }
+    return slotNode(b, tk);
+  }
+
+  const dropZone = (stackId, beforeId) => h('div', { class: 'drop', 'data-drop': stackId, 'data-before': beforeId });
+
+  function stackNodes(list, stackId) {
+    const nodes = [];
+    list.forEach((b) => {
+      nodes.push(dropZone(stackId, b.id));
+      nodes.push(blockNode(b));
+    });
+    nodes.push(dropZone(stackId, ''));
+    return nodes;
+  }
+
+  const bodyNode = (b, key) => h('div', { class: 'body' }, stackNodes(b[key], b.id + ':' + key));
+
+  function blockNode(b) {
+    const spec = BLOCKS[b.type];
+    const parts = [];
+    let seg = h('div', { class: 'bhead' });
+    parts.push(seg);
+    spec.tokens.forEach((tk) => {
+      if (tk.t === 'body') {
+        parts.push(bodyNode(b, tk.key));
+        seg = h('div', { class: 'bhead' });
+        parts.push(seg);
+        return;
+      }
+      if (tk.when && !b.f[tk.when]) return;
+      seg.appendChild(tokenNode(b, tk));
+    });
+    const kept = parts.filter((p) => p.classList.contains('body') || p.childNodes.length > 0);
+    kept[0].appendChild(h('button', { type: 'button', class: 'del', 'aria-label': 'Delete this block',
+      onclick: () => { takeBlock(b.id); renderAll(); } }, '×'));
+    const node = h('div', { class: 'block' + (problemOf(b) ? ' bad' : ''), 'data-block': b.id }, kept);
+    node.style.setProperty('--c', CATS[spec.cat]);
+    return node;
+  }
+
+  function renderWorkspace() {
+    el.workspace.innerHTML = '';
+    el.trash.hidden = !program.length;
+    if (!program.length) {
+      el.workspace.appendChild(h('p', { class: 'empty-note',
+        text: 'Drag an instruction here from the toolbox, or click one to add it.' }));
+    }
+    stackNodes(program, 'main').forEach((node) => el.workspace.appendChild(node));
+  }
+
+  function renderPalette() {
+    el.palette.innerHTML = '';
+    const tools = KATAS[current].tools;
+    PAL_ORDER.filter((type) => isAdmin || tools.includes(type)).forEach((type) => {
+      const spec = BLOCKS[type];
+      const kids = [];
+      spec.tokens.forEach((tk) => {
+        if (tk.t === 'word') kids.push(tk.text + ' ');
+        else if (tk.t === 'body') kids.push(h('span', { class: 'pbody', text: 'put blocks inside' }));
+        else if (tk.t === 'pick' && tk.options[0][0] === '') return;
+        else if (tk.t === 'value' && tk.when) return;
+        else if (tk.t === 'pick') kids.push(h('span', { class: 'pv', text: tk.options[0][1] }), ' ');
+        else if (tk.t === 'value') kids.push(h('span', { class: 'pv', text: 'value' }), ' ');
+        else kids.push(h('span', { class: 'pf', text: tk.t === 'name' ? 'name' : tk.ph }), ' ');
+      });
+      const node = h('button', { type: 'button', class: 'pal', 'data-new': type,
+        'aria-label': 'Add a ' + spec.label + ' block' }, kids);
+      node.style.setProperty('--c', CATS[spec.cat]);
+      el.palette.appendChild(node);
+    });
+  }
+
+  function renderRef() {
+    el.refList.innerHTML = '';
+    const tools = KATAS[current].tools;
+    PAL_ORDER.filter((type) => isAdmin || tools.includes(type)).forEach((type) => {
+      const spec = BLOCKS[type];
+      const item = h('div', { class: 'ref-item' },
+        h('h3', { text: spec.label }),
+        h('pre', { text: REF[type].join('\n') }));
+      item.style.setProperty('--c', CATS[spec.cat]);
+      el.refList.appendChild(item);
+    });
+  }
+
+  function renderTray() {
+    el.varChips.innerHTML = '';
+    const names = allNames();
+    el.varsBox.hidden = !names.length;
+    el.varsDivider.hidden = !names.length;
+    names.forEach((n) => el.varChips.appendChild(h('span', { class: 'chip', 'data-var': n, text: n })));
+  }
+
+  function updateGutter() {
+    const lines = el.code.value.split('\n').length;
+    const out = [];
+    for (let i = 1; i <= Math.max(lines, 1); i += 1) out.push(i);
+    el.gutter.textContent = out.join('\n');
+    el.gutter.scrollTop = el.code.scrollTop;
+  }
+
+  function updateStatus() {
+    if (stage === 'python') {
+      const text = el.code.value;
+      const lines = text.split('\n').filter((l) => l.trim() !== '').length;
+      el.blockCount.textContent = lines ? '(' + lines + (lines === 1 ? ' line)' : ' lines)') : '';
+      el.status.textContent = text.trim() ? '' : 'Type the same program in Python, then press Run.';
+      return;
+    }
+    let count = 0;
+    let open = 0;
+    walk(program, (b) => { count += 1; if (problemOf(b)) open += 1; });
+    el.blockCount.textContent = count ? '(' + count + (count === 1 ? ' block)' : ' blocks)') : '';
+    if (!count) el.status.textContent = '';
+    else if (open) el.status.textContent = open + (open === 1 ? ' red block needs' : ' red blocks need') + ' a name or value before it can run.';
+    else el.status.textContent = 'Every block is filled in.';
+  }
+
+  function updatePreview() {
+    const code = genProgram();
+    el.pyPreview.textContent = code || (stage === 'python'
+      ? '# You did not use blocks for this kata.'
+      : '# The Python for your blocks appears here.');
+  }
+
+  // Light refresh while typing: no rebuild, so the cursor stays where it is.
+  function refreshLight() {
+    save();
+    renderTray();
+    updateStatus();
+    updatePreview();
+    const names = allNames();
+    el.workspace.querySelectorAll('.block').forEach((node) => {
+      const hit = findBlock(program, node.dataset.block);
+      if (hit) node.classList.toggle('bad', !!problemOf(hit.block));
+    });
+    el.workspace.querySelectorAll('.slot .chip').forEach((chip) => {
+      chip.classList.toggle('missing', !names.includes(chip.dataset.var));
+    });
+  }
+
+  function renderAll() {
+    renderWorkspace();
+    refreshLight();
+  }
+
+  // ---------- Rendering the kata and stage ----------
+
+  function renderBrief() {
+    const kata = KATAS[current];
+    el.kataLabel.textContent = 'Kata ' + (current + 1) + ' of ' + KATAS.length + ' · ' + kata.topic;
+    el.kataTitle.textContent = kata.title;
+    el.kataBrief.textContent = kata.brief;
+    el.kataGoal.innerHTML = kata.goal;
+    el.hintCode.textContent = stage === 'python' ? kata.pyHint : kata.blockHint;
+    el.hintSummary.textContent = stage === 'python' ? 'Show a Python hint' : 'Show a hint';
+    el.hint.open = false;
+  }
+
+  // The two stage pills: kept in step after every run, not only when the stage changes.
+  function renderStagePills() {
+    const py = stage === 'python';
+    el.stageBlocks.classList.toggle('active', !py);
+    el.stagePython.classList.toggle('active', py);
+    el.stageBlocks.classList.toggle('done', done[current].blocks);
+    el.stagePython.classList.toggle('done', done[current].python);
+    el.stagePython.disabled = !(isAdmin || done[current].blocks);
+    el.stagePython.title = el.stagePython.disabled ? 'Pass stage 1 with blocks first' : '';
+  }
+
+  function renderStageUI() {
+    const py = stage === 'python';
+    renderStagePills();
+    el.toolboxCard.hidden = py;
+    el.refCard.hidden = !py;
+    el.workspace.hidden = py;
+    el.editorWrap.hidden = !py;
+    el.workTitle.firstChild.textContent = py ? 'Your Python ' : 'Your blocks ';
+    el.clearWork.textContent = py ? 'Clear code' : 'Clear blocks';
+    el.pyviewSummary.textContent = py ? 'Stuck? Reveal the Python your blocks made' : 'See the Python your blocks make';
+    el.pyview.open = false;
+
+    if (py) {
+      el.code.value = sources[current];
+      updateGutter();
+    }
+  }
+
+  function renderKataTabs() {
+    el.katas.innerHTML = '';
+    KATAS.forEach((kata, index) => {
+      const open = unlocked(index);
+      const tab = h('button', { type: 'button', class: 'kata-tab' + (index === current ? ' active' : ''),
+        disabled: !open,
+        'aria-current': index === current ? 'step' : 'false',
+        'aria-label': 'Kata ' + (index + 1) + ': ' + kata.title
+          + (open ? '' : ' (locked)')
+          + (done[index].python ? ' (complete)' : done[index].blocks ? ' (blocks done)' : ''),
+        onclick: () => goTo(index) },
+        h('span', { text: String(index + 1) }),
+        h('span', { class: 'pips' },
+          h('span', { class: 'pip' + (done[index].blocks ? ' on' : '') }),
+          h('span', { class: 'pip' + (done[index].python ? ' on' : '') })));
+      el.katas.appendChild(tab);
+    });
+  }
+
+  function renderBelt() {
+    const n = kataCount();
+    const belt = beltFor(n);
+    el.beltPill.textContent = belt.name;
+    el.beltPill.style.setProperty('--bcol', belt.col);
+    el.beltPill.style.setProperty('--bink', belt.ink);
+    el.beltCount.textContent = n + ' / ' + KATAS.length + ' katas';
+  }
+
+  function refresh() {
+    el.run.disabled = !(pyReady && !busy);
+    el.clearWork.disabled = busy;
+    const last = current === KATAS.length - 1;
+    if (stage === 'blocks' && done[current].blocks) {
+      el.next.hidden = false;
+      el.next.textContent = 'Now write it in Python';
+      el.next.onclick = () => setStage('python');
+    } else if (stage === 'python' && done[current].python && !last) {
+      el.next.hidden = false;
+      el.next.textContent = 'Next kata';
+      el.next.onclick = () => goTo(current + 1);
+    } else {
+      el.next.hidden = true;
+      el.next.onclick = null;
+    }
+    renderStagePills();
+    renderKataTabs();
+    renderBelt();
+  }
+
+  // ---------- Drag and drop (pointer events, so it works with a mouse, pen or touch) ----------
+
+  function stopListening() {
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onCancel);
+  }
+
+  function onDown(event) {
+    justDragged = false;
+    if (drag || event.button || stage === 'python') return;
+    const t = event.target;
+    if (!(t instanceof Element)) return;
+    let start = null;
+    const pal = t.closest('.pal');
+    if (pal) {
+      const type = pal.dataset.new;
+      start = { kind: 'new', type, label: BLOCKS[type].label, color: CATS[BLOCKS[type].cat] };
+    } else if (t.closest('button, input, select, textarea')) {
+      return;
+    } else if (t.closest('.chip')) {
+      const chip = t.closest('.chip');
+      const slot = chip.closest('.slot');
+      start = { kind: 'var', name: chip.dataset.var, from: slot ? slot.dataset.slot : null,
+        label: chip.dataset.var, color: CATS.vars };
+    } else if (t.closest('.bhead')) {
+      const node = t.closest('.block');
+      const hit = node && findBlock(program, node.dataset.block);
+      if (!hit) return;
+      const type = hit.block.type;
+      start = { kind: 'move', id: hit.block.id, label: BLOCKS[type].label, color: CATS[BLOCKS[type].cat] };
+    } else {
+      return;
+    }
+    drag = Object.assign(start, { x0: event.clientX, y0: event.clientY, started: false, ghost: null });
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+  }
+
+  function onMove(event) {
+    if (!drag) return;
+    if (!drag.started) {
+      if (Math.hypot(event.clientX - drag.x0, event.clientY - drag.y0) < 5) return;
+      drag.started = true;
+      drag.ghost = h('div', { class: 'ghost', text: drag.label });
+      drag.ghost.style.background = drag.color;
+      document.body.appendChild(drag.ghost);
+      document.body.classList.add('dragging');
+    }
+    drag.ghost.style.left = event.clientX + 'px';
+    drag.ghost.style.top = event.clientY + 'px';
+    setHover(targetAt(event.clientX, event.clientY, drag.kind));
+  }
+
+  function onUp(event) {
+    const d = drag;
+    stopListening();
+    drag = null;
+    if (!d || !d.started) return;
+    justDragged = true;
+    // Find the drop target while the drop zones are still open. Removing the
+    // dragging class first shrinks the zones, so the pointer would miss them.
+    const target = targetAt(event.clientX, event.clientY, d.kind);
+    d.ghost.remove();
+    document.body.classList.remove('dragging');
+    setHover(null);
+    if (applyDrop(d, target)) renderAll();
+  }
+
+  function onCancel() {
+    const d = drag;
+    stopListening();
+    drag = null;
+    if (d && d.ghost) d.ghost.remove();
+    document.body.classList.remove('dragging');
+    setHover(null);
+  }
+
+  function targetAt(x, y, kind) {
+    const node = document.elementFromPoint(x, y);
+    if (!node) return null;
+    const trash = node.closest('[data-trash]');
+    if (trash) return { kind: 'trash', el: trash };
+    const slot = node.closest('[data-slot]');
+    if (slot && kind === 'var') return { kind: 'slot', el: slot };
+    const zone = node.closest('[data-drop]');
+    if (zone && kind !== 'var') return { kind: 'drop', el: zone };
+    return null;
+  }
+
+  function setHover(target) {
+    const next = target ? target.el : null;
+    if (next === hoverEl) return;
+    if (hoverEl) hoverEl.classList.remove('hover');
+    hoverEl = next;
+    if (hoverEl) hoverEl.classList.add('hover');
+  }
+
+  // Returns true if the program changed.
+  function applyDrop(d, target) {
+    if (!target) return false;
+    if (target.kind === 'trash') {
+      if (d.kind === 'move') { takeBlock(d.id); return true; }
+      if (d.kind === 'var' && d.from) { clearSlotRef(d.from); return true; }
+      return false;
+    }
+    if (target.kind === 'slot') {
+      if (d.kind !== 'var') return false;
+      const ref = target.el.dataset.slot;
+      if (ref === d.from) return false;
+      if (d.from) clearSlotRef(d.from);
+      const [id, key] = ref.split('.');
+      if (target.el.dataset.nameSlot !== undefined) {
+        const hit = findBlock(program, id);
+        if (hit) hit.block.f[key] = d.name;
+      } else {
+        setSlot(id, key, { var: d.name });
+      }
+      return true;
+    }
+    if (target.kind === 'drop') {
+      const stackId = target.el.dataset.drop;
+      const before = target.el.dataset.before;
+      if (d.kind === 'new') {
+        putBlock(makeBlock(d.type), stackId, before);
+        return true;
+      }
+      if (d.kind === 'move') {
+        if (before === d.id) return false;
+        const hit = findBlock(program, d.id);
+        if (!hit) return false;
+        // A block cannot be dropped inside itself.
+        if (idsWithin(hit.block).has(stackId.split(':')[0])) return false;
+        takeBlock(d.id);
+        putBlock(hit.block, stackId, before);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Click to add a block at the end of the program (also works with the keyboard).
+  function onPaletteClick(event) {
+    if (justDragged) return;
+    const pal = event.target.closest ? event.target.closest('.pal') : null;
+    if (!pal) return;
+    putBlock(makeBlock(pal.dataset.new), 'main', '');
+    renderAll();
+  }
+
+  // ---------- Code editor ----------
+
+  // Inserts text through the browser's own editing pipeline where possible, so undo still works.
+  function typeInto(text) {
+    el.code.focus();
+    let ok = false;
+    try { ok = document.execCommand('insertText', false, text); } catch (err) { ok = false; }
+    if (!ok) {
+      const start = el.code.selectionStart;
+      const end = el.code.selectionEnd;
+      el.code.setRangeText(text, start, end, 'end');
+    }
+    sources[current] = el.code.value;
+    updateGutter();
+    updateStatus();
+  }
+
+  function lineStartOf(pos) {
+    const text = el.code.value;
+    const at = text.lastIndexOf('\n', pos - 1);
+    return at + 1;
+  }
+
+  function onCodeKey(event) {
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      const start = el.code.selectionStart;
+      if (event.shiftKey) {
+        const ls = lineStartOf(start);
+        const text = el.code.value;
+        let take = 0;
+        while (take < 4 && text[ls + take] === ' ') take += 1;
+        if (take) {
+          el.code.setSelectionRange(ls, ls + take);
+          typeInto('');
+          const back = Math.max(ls, start - take);
+          el.code.setSelectionRange(back, back);
+        }
+      } else {
+        typeInto('    ');
+      }
+      return;
+    }
+    if (event.key === 'Enter') {
+      if (event.ctrlKey || event.metaKey) return;   // Ctrl+Enter runs instead
+      event.preventDefault();
+      const start = el.code.selectionStart;
+      const line = el.code.value.slice(lineStartOf(start), start);
+      const indent = (line.match(/^[ \t]*/) || [''])[0];
+      const extra = /:\s*$/.test(line) ? '    ' : '';
+      typeInto('\n' + indent + extra);
+    }
+  }
+
+  // ---------- Checking and running ----------
+
+  // Confetti from the top of the page. Skipped when the viewer asks for less motion.
+  function celebrate(amount) {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const layer = document.createElement('div');
+    layer.className = 'confetti';
+    layer.setAttribute('aria-hidden', 'true');
+    const colours = ['#FFC857', '#0E7C66', '#2357B8', '#6B3FB0', '#FF6B5E', '#F2CE3B', '#0B6E66', '#B8600F'];
+    for (let i = 0; i < amount; i += 1) {
+      const piece = document.createElement('span');
+      piece.style.left = (Math.random() * 100).toFixed(1) + '%';
+      piece.style.setProperty('--col', colours[i % colours.length]);
+      piece.style.setProperty('--w', (6 + Math.random() * 6).toFixed(1) + 'px');
+      piece.style.setProperty('--h', (10 + Math.random() * 8).toFixed(1) + 'px');
+      piece.style.setProperty('--drift', ((Math.random() - 0.5) * 240).toFixed(0) + 'px');
+      piece.style.setProperty('--spin', ((Math.random() < 0.5 ? -1 : 1) * (360 + Math.random() * 720)).toFixed(0) + 'deg');
+      piece.style.setProperty('--dur', (2.4 + Math.random() * 1.6).toFixed(2) + 's');
+      piece.style.setProperty('--delay', (Math.random() * 0.4).toFixed(2) + 's');
+      layer.appendChild(piece);
+    }
+    document.body.appendChild(layer);
+    setTimeout(() => layer.remove(), 4500);
+  }
+
+  function verdictText() {
+    if (kataCount() === KATAS.length) return 'All ten katas complete. Black belt.';
+    if (stage === 'blocks') return 'Stage 1 passed. Now write the same program in Python.';
+    return current === KATAS.length - 1
+      ? 'Kata complete.'
+      : 'Kata complete. Press Next kata to carry on.';
+  }
+
+  function showResults(results) {
+    el.results.innerHTML = '';
+    results.forEach((result) => {
+      const item = document.createElement('li');
+      item.className = result.ok ? 'ok' : 'bad';
+      item.textContent = (result.ok ? 'Passed: ' : 'Not yet: ') + result.msg;
+      el.results.appendChild(item);
+    });
+    el.results.hidden = false;
+    el.verdict.textContent = results.length && results.every((r) => r.ok)
+      ? verdictText()
+      : 'Not quite yet. Read the notes above and try again.';
+  }
+
+  async function evaluateCurrent(source) {
+    const api = {
+      run: (src, inputs) => execute(src, inputs),
+      analyse: (src) => JSON.parse(analyseFn(src)),
+    };
+    try {
+      return await KATAS[current].check(source, api);
+    } catch (err) {
+      return [fail('Something went wrong while checking: ' + err)];
+    }
+  }
+
+  function markPassed() {
+    const slot = done[current];
+    const first = stage === 'blocks' ? !slot.blocks : !slot.python;
+    if (stage === 'blocks') slot.blocks = true;
+    else slot.python = true;
+    if (!first) return;
+    termLine(stage === 'blocks'
+      ? 'Kata ' + (current + 1) + ', stage 1 passed.'
+      : 'Kata ' + (current + 1) + ' complete.', 'ok');
+    celebrate(kataCount() === KATAS.length ? 260 : stage === 'python' ? 150 : 90);
+    el.verdict.textContent = verdictText();
+    save();
+  }
+
+  // Run is the only check: it runs the program, says what the kata still needs,
+  // and marks the stage passed when every check succeeds.
+  async function runNow() {
+    if (busy || !pyReady) return;
+    const source = currentSource();
+    if (!source.trim()) {
+      showResults([fail(stage === 'python'
+        ? 'Type your Python in the editor, then press Run.'
+        : 'Add some blocks to your program first, then press Run.')]);
+      return;
+    }
+    busy = true;
+    refresh();
+    termLine('$ python kata' + (current + 1) + '.py', 'sys');
+    const result = await execute(source, null);
+    el.inputRow.hidden = true;
+    pendingInput = null;
+    if (result.ok) termLine('Program finished.', 'sys');
+    else termLine(result.error, 'err');
+    const results = await evaluateCurrent(source);
+    showResults(results);
+    if (results.length && results.every((r) => r.ok)) markPassed();
+    busy = false;
+    refresh();
+  }
+
+  // ---------- Moving around ----------
+
+  function clearMarks() {
+    el.results.hidden = true;
+    el.results.innerHTML = '';
+    el.verdict.textContent = '';
+  }
+
+  function setStage(next) {
+    if (busy || next === stage) return;
+    if (next === 'python' && !(isAdmin || done[current].blocks)) return;
+    stage = next;
+    save();
+    clearMarks();
+    renderBrief();
+    renderStageUI();
+    renderAll();
+    refresh();
+    if (stage === 'python') el.code.focus();
+  }
+
+  function goTo(index) {
+    if (busy || index === current) return;
+    current = index;
+    program = programs[current];
+    stage = done[current].blocks && !done[current].python ? 'python' : 'blocks';
+    save();
+    clearMarks();
+    renderBrief();
+    renderPalette();
+    renderRef();
+    renderStageUI();
+    renderAll();
+    refresh();
+  }
+
+  function clearWork() {
+    if (busy) return;
+    if (stage === 'python') {
+      el.code.value = '';
+      sources[current] = '';
+      updateGutter();
+      updateStatus();
+      el.code.focus();
+      return;
+    }
+    program.length = 0;
+    renderAll();
+  }
+
+  // ---------- Boot ----------
+
+  async function boot() {
+    termLine('Loading Python. The first load can take a few seconds.', 'sys');
+    if (typeof loadPyodide !== 'function') {
+      termLine('Python could not load. Check your connection and reload the page.', 'err');
+      return;
+    }
+    try {
+      const pyodide = await loadPyodide({ stdout: sink, stderr: sink });
+      pyodide.globals.set('askInput', askInput);
+      await pyodide.runPythonAsync($('py-harness').textContent);
+      runFn = pyodide.globals.get('run_student');
+      analyseFn = pyodide.globals.get('analyse');
+      pyReady = true;
+      termLine('Python is ready. Press Run, or press Ctrl+Enter.', 'sys');
+    } catch (err) {
+      termLine('Python could not start: ' + err, 'err');
+    }
+    refresh();
+  }
+
+  if (isAdmin) el.badge.hidden = false;
+  load();
+  renderBrief();
+  renderPalette();
+  renderRef();
+  renderStageUI();
+  renderAll();
+  termLine('Anything your program prints appears here. An input waits for you to type here.', 'sys');
+  refresh();
+
+  document.addEventListener('pointerdown', onDown);
+  el.palette.addEventListener('click', onPaletteClick);
+  el.stageBlocks.addEventListener('click', () => setStage('blocks'));
+  el.stagePython.addEventListener('click', () => setStage('python'));
+  el.run.addEventListener('click', runNow);
+  el.clearWork.addEventListener('click', clearWork);
+  el.clearTerm.addEventListener('click', () => { el.term.innerHTML = ''; termCount = 0; });
+  let armed = null;
+  el.resetAll.addEventListener('click', () => {
+    if (busy) return;
+    if (armed) { clearTimeout(armed); armed = null; el.resetAll.classList.remove('arm'); el.resetAll.textContent = 'Reset'; resetAll(); return; }
+    el.resetAll.classList.add('arm');
+    el.resetAll.textContent = 'Clear all progress?';
+    armed = setTimeout(() => { armed = null; el.resetAll.classList.remove('arm'); el.resetAll.textContent = 'Reset'; }, 4000);
+  });
+  el.code.addEventListener('keydown', onCodeKey);
+  el.code.addEventListener('input', () => { sources[current] = el.code.value; updateGutter(); updateStatus(); save(); });
+  el.code.addEventListener('scroll', () => { el.gutter.scrollTop = el.code.scrollTop; });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      runNow();
+    }
+  });
+
+  boot();
+})();
+</script>
+</body>
+</html>
